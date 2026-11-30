@@ -1,5 +1,7 @@
 # 📅 jcalapi
 
+[![circus](https://build.brkn.lol/badge/jcalapi.svg)](https://build.brkn.lol/badge/jcalapi)
+
 jcalapi is a local calendar cache and JSON API that interacts with Exchange and 
 Confluence calendars. It fetches events and returns them in a JSON format, 
 making it easy to integrate calendar data into other systems.
