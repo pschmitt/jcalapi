@@ -1,6 +1,8 @@
 # API
 
-Every endpoint answers with JSON and needs no login.
+Every endpoint answers with JSON. If a [password](configuration.md#password) is
+set, add `-u ":$JCALAPI_SECRET"` to the `curl` commands.
+
 <http://localhost:7042/api/> has the commands to copy or try, and
 <http://localhost:7042/docs> is the reference generated from the code.
 

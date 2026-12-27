@@ -31,6 +31,8 @@
   description into `conference_url`.
 - **Web page**: a read-only week view, a settings overview and ready-made API
   commands. See [`docs/web.md`](docs/web.md).
+- **Optional password** for the API and the web page. See
+  [`docs/configuration.md`](docs/configuration.md#password).
 - **Google sign-in in the browser**, or an existing Google login from a file.
   See [`docs/google.md`](docs/google.md).
 
@@ -40,7 +42,7 @@
 nix profile install github:pschmitt/jcalapi
 ```
 
-For pip, the container image and the Home Manager module, see
+For the NixOS and Home Manager modules, pip and the container image, see
 [`docs/install.md`](docs/install.md).
 
 ## Quick start
@@ -59,15 +61,16 @@ Open <http://localhost:7042/> for the week view. If a calendar is missing,
 <http://localhost:7042/settings/> names the settings it still needs.
 
 > [!WARNING]
-> jcalapi has no login of its own. Everybody who can reach its port can read
-> your calendars, so do not expose it to a network you do not trust.
+> Without a password, everybody who can reach the port can read your calendars.
+> Set `JCALAPI_SECRET` before you let other machines connect, and use HTTPS: see
+> [Password](docs/configuration.md#password).
 
 ## Documentation
 
 | Topic | |
 |---|---|
-| [Installation](docs/install.md) | Nix, Home Manager, pip and the container image |
-| [Configuration](docs/configuration.md) | Every environment variable |
+| [Installation](docs/install.md) | Nix, NixOS, Home Manager, pip and the container image |
+| [Configuration](docs/configuration.md) | Every environment variable, with examples, and the password |
 | [Google Calendar](docs/google.md) | Credentials files and the sign-in |
 | [API](docs/api.md) | Endpoints, event format and examples |
 | [Web page](docs/web.md) | Week view, settings and API pages |

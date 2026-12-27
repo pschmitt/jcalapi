@@ -15,3 +15,6 @@ export EXCHANGE_EMAIL=john.doe@example.com
 export EXCHANGE_SHARED_INBOXES=team-001@example.com,team-002@example.com
 export PAST_DAYS_IMPORT=0
 export FUTURE_DAYS_IMPORT=14
+
+# Optional: password for the API and the web page
+# export JCALAPI_SECRET=XXX

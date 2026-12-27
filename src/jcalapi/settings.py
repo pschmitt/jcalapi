@@ -50,6 +50,7 @@ BACKENDS = {
 GENERAL = [
     ("HOST", "Listens on", False, False, "127.0.0.1"),
     ("PORT", "Port", False, False, "7042"),
+    ("JCALAPI_SECRET", "Password", False, True, None),
     ("WORKERS", "Worker processes", False, False, "2"),
     ("PAST_DAYS_IMPORT", "Past days to load", False, False, "0"),
     ("FUTURE_DAYS_IMPORT", "Future days to load", False, False, "14"),

@@ -11,8 +11,10 @@ const EXAMPLES = [
   { title: "Today as a plain list", text: "Combine it with jq for scripts and status bars.", path: "/today", pipe: ` | jq -r 'sort_by(.start)[] | "\\(.start[11:16]) \\(.summary)"'`, list: true },
 ];
 
+let secret = false; // whether jcalapi asks for a password
+
 function command(example, path) {
-  return `curl -s ${example.method ? `-X ${example.method} ` : ""}'${location.origin}${path}'`;
+  return `curl -s ${secret ? '-u ":$JCALAPI_SECRET" ' : ""}${example.method ? `-X ${example.method} ` : ""}'${location.origin}${path}'`;
 }
 
 function copyButton(text) {
@@ -61,8 +63,8 @@ function coloredJson(json) {
 }
 
 function coloredCommand(command) {
-  const token = /'[^']*'|(?<=^|\| )\w+|-\w+|\b[A-Z]+\b/g;
-  return highlight(command, token, ([text]) => [text[0] === "'" ? "string" : text[0] === "-" ? "number" : /^[A-Z]+$/.test(text) ? "number" : "key", text]);
+  const token = /'[^']*'|"[^"]*"|(?<=^|\| )\w+|-\w+|\b[A-Z]+\b/g;
+  return highlight(command, token, ([text]) => [/^['"]/.test(text) ? "string" : text[0] === "-" ? "number" : /^[A-Z]+$/.test(text) ? "number" : "key", text]);
 }
 
 function summary(data) {
@@ -122,5 +124,11 @@ function draw(calendars) {
 wide.addEventListener("change", placeAnswer);
 placeAnswer();
 draw([]);
-get("/events").then((events) => answered || draw([...new Set(events.map((e) => e.calendar).filter(Boolean))].sort())).catch(console.error);
+Promise.all([get("/events"), get("/settings.json")])
+  .then(([events, settings]) => {
+    secret = settings.general.some((o) => o.name === "JCALAPI_SECRET" && o.set);
+    if (secret) $("login").textContent = "Every address answers with JSON and asks for the password. The commands take it from JCALAPI_SECRET in your terminal.";
+    if (!answered) draw([...new Set(events.map((e) => e.calendar).filter(Boolean))].sort());
+  })
+  .catch(console.error);
 label($("reference"), "open", "Open the reference");

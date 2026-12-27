@@ -19,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 
 import jcalapi.utils as utils
 from jcalapi import settings
+from jcalapi.auth import SecretMiddleware
 from jcalapi.backend import google_auth
 from jcalapi.backend.confluence import get_confluence_events
 from jcalapi.backend.exchange import get_exchange_events
@@ -37,6 +38,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+app.add_middleware(SecretMiddleware)
 
 CALENDAR_DATA = {"confluence": [], "exchange": [], "google": []}
 # When the local copy in CALENDAR_DATA was last updated, per backend
@@ -50,21 +52,25 @@ CACHE_RESTORED = ContextVar("CACHE_RESTORED", default=False)
 
 PAST_DAYS_IMPORT = int(os.environ.get("PAST_DAYS_IMPORT", 0))
 FUTURE_DAYS_IMPORT = int(os.environ.get("FUTURE_DAYS_IMPORT", 14))
-START_DATE = (
-    (
-        datetime.datetime.now(tz=tzlocal.get_localzone()).replace(
-            hour=0, minute=0, second=0, microsecond=0
-        )
-        - datetime.timedelta(days=PAST_DAYS_IMPORT)
-    )
-    if PAST_DAYS_IMPORT > 0
-    else None
-)
-END_DATE = datetime.datetime.now(tz=tzlocal.get_localzone()).replace(
-    hour=0, minute=0, second=0, microsecond=0
-) + datetime.timedelta(days=FUTURE_DAYS_IMPORT)
-
 LOGGER = logging.getLogger(__name__)
+
+
+def import_range():
+    """The first and last day to load, as of now.
+
+    Without PAST_DAYS_IMPORT there is no start, and the backends begin with
+    Monday of this week.
+    """
+    midnight = datetime.datetime.now(tz=tzlocal.get_localzone()).replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
+    start = (
+        midnight - datetime.timedelta(days=PAST_DAYS_IMPORT)
+        if PAST_DAYS_IMPORT > 0
+        else None
+    )
+    return start, midnight + datetime.timedelta(days=FUTURE_DAYS_IMPORT)
+
 
 WEB_DIR = os.path.join(os.path.dirname(__file__), "web")
 
@@ -249,17 +255,15 @@ async def reload_confluence(
 
     if confluence_url:
         LOGGER.info(f"Fetch calendar events from Confluence: {confluence_url}")
-        if START_DATE is not None or END_DATE is not None:
-            LOGGER.info(
-                f"Collecting events - Start={START_DATE}, End={END_DATE}"
-            )
+        start, end = import_range()
+        LOGGER.info(f"Collecting events - Start={start}, End={end}")
         CALENDAR_DATA[backend] = await get_confluence_events(
             url=confluence_url,
             username=confluence_username,
             password=confluence_password,
             convert_email=convert_email,
-            start=START_DATE,
-            end=END_DATE,
+            start=start,
+            end=end,
         )
         cache_events(backend)
 
@@ -323,8 +327,8 @@ async def reload_exchange(
     LOGGER.info(
         f"Fetch calendar events from Exchange for user {exchange_username}"
     )
-    if START_DATE is not None or END_DATE is not None:
-        LOGGER.info(f"Collecting events - Start={START_DATE}, End={END_DATE}")
+    start, end = import_range()
+    LOGGER.info(f"Collecting events - Start={start}, End={end}")
 
     CALENDAR_DATA[backend] = await get_exchange_events(
         username=exchange_username,
@@ -335,8 +339,8 @@ async def reload_exchange(
         service_endpoint=exchange_service_endpoint,
         version=exchange_version,
         auth_type=exchange_auth_type,
-        start=START_DATE,
-        end=END_DATE,
+        start=start,
+        end=end,
     )
 
     cache_events(backend)
@@ -365,14 +369,14 @@ async def reload_google(
         return {"events": None}
 
     LOGGER.info("Fetching calendar events from google")
-    if START_DATE is not None or END_DATE is not None:
-        LOGGER.info(f"Collecting events - Start={START_DATE}, End={END_DATE}")
+    start, end = import_range()
+    LOGGER.info(f"Collecting events - Start={start}, End={end}")
     try:
         CALENDAR_DATA[backend] = await get_google_events(
             credentials=google_credentials,
             calendar_regex=google_calendar_regex,
-            start=START_DATE,
-            end=END_DATE,
+            start=start,
+            end=end,
         )
     except google_auth.SignInRequired:
         CACHE.set(CACHE_KEY_GOOGLE_STATE, "sign_in_required")
