@@ -57,6 +57,10 @@ docker run -it --rm -p 127.0.0.1:7042:7042 \
   ghcr.io/pschmitt/jcalapi
 ```
 
+`GOOGLE_CREDENTIALS` is either an OAuth client file, which opens a browser for a
+one-time sign-in, or an `authorized_user` file (`type`, `client_id`,
+`client_secret`, `refresh_token`), which needs no browser.
+
 ## 📚 API Usage
 
 The API provides endpoints for fetching calendar events. Here's an example of how to use it:
