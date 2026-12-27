@@ -8,6 +8,7 @@
 
   outputs =
     {
+      self,
       nixpkgs,
       flake-utils,
       ...
@@ -86,7 +87,7 @@
       }
     )
     // {
-      nixosModules.default = import ./nix/module.nix;
-      homeManagerModules.default = import ./nix/module-hm.nix;
+      nixosModules.default = import ./nix/module.nix self;
+      homeManagerModules.default = import ./nix/module-hm.nix self;
     };
 }

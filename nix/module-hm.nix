@@ -1,23 +1,42 @@
+self:
 {
   config,
-  inputs,
   lib,
   pkgs,
   ...
 }:
 
 let
-  packageOption =
-    pkgs: _name: _opts:
-    lib.mkOption {
-      inherit (inputs.jcalapi.packages.${pkgs.stdenv.hostPlatform.system}) default;
-      type = lib.types.package;
-      description = "jcalapi package to run.";
-    };
-
-  moduleCommon = import ./module-common.nix {
-    inherit lib pkgs;
-    mkPackageOption = packageOption;
+  cfg = config.services.jcalapi;
+  common = import ./module-common.nix {
+    inherit
+      self
+      config
+      lib
+      pkgs
+      ;
+    credentialsSource = cfg.google.credentialsFile;
+    clientFile = toString cfg.google.clientFile;
+    defaultTarget = "default.target";
   };
 in
-moduleCommon { inherit config; }
+{
+  inherit (common) options;
+
+  config = lib.mkIf cfg.enable {
+    systemd.user.services.jcalapi = {
+      Unit = {
+        Description = "jcalapi calendar API (user service)";
+        # Start after the wanted-by targets so we don't block them from
+        # becoming active while jcalapi initialises (Google auth etc. can
+        # take minutes on a freshly booted machine).
+        After = cfg.wantedBy;
+      };
+      Install.WantedBy = cfg.wantedBy;
+
+      Service = common.serviceConfig // {
+        Environment = lib.mapAttrsToList (n: v: "${n}=${v}") common.environment;
+      };
+    };
+  };
+}

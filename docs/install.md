@@ -11,16 +11,15 @@ nix run github:pschmitt/jcalapi               # try it
 nix profile install github:pschmitt/jcalapi   # install it
 ```
 
-## Home Manager
+## NixOS and Home Manager
 
-The flake exports a Home Manager module that runs jcalapi as a user service.
-It takes the package from `inputs`, so the flake input has to be called
-`jcalapi` and `inputs` has to be in `extraSpecialArgs`.
+The flake exports a module for each: `nixosModules.default` runs jcalapi as a
+system service, `homeManagerModules.default` as a user service. Both have the
+same options. With `jcalapi.url = "github:pschmitt/jcalapi"` as a flake input:
 
 ```nix
-{ inputs, ... }:
 {
-  imports = [ inputs.jcalapi.homeManagerModules.default ];
+  imports = [ inputs.jcalapi.nixosModules.default ]; # or homeManagerModules
 
   services.jcalapi = {
     enable = true;
@@ -34,10 +33,11 @@ It takes the package from `inputs`, so the flake input has to be called
 - `google`, `exchange` and `confluence` have options for the variables in
   [Configuration](configuration.md); `extraEnv` sets any other.
 - `exchange.password` and `confluence.password` end up in the Nix store, where
-  every user can read them. Put `EXCHANGE_PASSWORD` and `CONFLUENCE_PASSWORD`
-  into `extraEnvFile` instead.
-- The credentials file is copied to `~/.local/state/jcalapi`, which is also
-  where a sign-in through the web page is stored.
+  every user can read them. Put `EXCHANGE_PASSWORD`, `CONFLUENCE_PASSWORD`
+  and `JCALAPI_SECRET` into `extraEnvFile` instead.
+- The credentials file is copied to the state directory, where a sign-in
+  through the web page is stored too: `/var/lib/jcalapi` on NixOS,
+  `~/.local/state/jcalapi` with Home Manager.
 
 ## pip
 

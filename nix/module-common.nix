@@ -1,39 +1,42 @@
+# Options and unit parts shared by the NixOS and the Home Manager module
 {
+  self,
+  config,
   lib,
   pkgs,
-  mkPackageOption ? null,
+  # Paths of the credential files as the service sees them
+  credentialsSource,
+  clientFile,
+  defaultTarget,
 }:
-
-{ config, ... }:
 
 let
   inherit (lib)
+    boolToString
     mkEnableOption
-    mkIf
     mkOption
     types
-    boolToString
     ;
 
   cfg = config.services.jcalapi;
 
+  port = if cfg.port == null then 7042 else cfg.port;
   fmtList = list: lib.concatStringsSep "," list;
   stateDir = "%S/jcalapi";
-  credTarget = lib.optionalString (
-    cfg.google.credentialsFile != null
-  ) "${stateDir}/google-credentials.json";
+  credTarget = "${stateDir}/google-credentials.json";
 
-  pkgOption =
-    if mkPackageOption == null then
-      mkOption {
-        type = types.package;
-        default = pkgs.jcalapi;
-        description = "jcalapi package to run.";
-      }
-    else
-      mkPackageOption pkgs "jcalapi" { };
-
-  envAttrs =
+  # The secret goes through stdin to keep it out of the process list
+  reloadScript = pkgs.writeShellScript "jcalapi-reload" ''
+    if [[ -n "$JCALAPI_SECRET" ]]
+    then
+      printf 'Authorization: Basic %s\n' \
+        "$(printf ':%s' "$JCALAPI_SECRET" | ${pkgs.coreutils}/bin/base64 -w0)"
+    fi | ${pkgs.curl}/bin/curl --max-time 30 -H @- \
+      -X POST http://127.0.0.1:${toString port}/reload
+  '';
+in
+{
+  environment =
     (lib.optionalAttrs (cfg.port != null) { PORT = toString cfg.port; })
     // (lib.optionalAttrs (cfg.confluence.url != null) {
       CONFLUENCE_URL = cfg.confluence.url;
@@ -69,7 +72,7 @@ let
       GOOGLE_CREDENTIALS = credTarget;
     })
     // (lib.optionalAttrs (cfg.google.clientFile != null) {
-      GOOGLE_CLIENT_FILE = toString cfg.google.clientFile;
+      GOOGLE_CLIENT_FILE = clientFile;
     })
     // (lib.optionalAttrs (cfg.google.calendarRegex != null) {
       GOOGLE_CALENDAR_REGEX = cfg.google.calendarRegex;
@@ -81,12 +84,16 @@ let
       FUTURE_DAYS_IMPORT = toString cfg.futureDaysImport;
     })
     // cfg.extraEnv;
-in
-{
-  options.services.jcalapi = {
-    enable = mkEnableOption "jcalapi calendar API user service";
 
-    package = pkgOption;
+  options.services.jcalapi = {
+    enable = mkEnableOption "jcalapi, a local calendar cache with a JSON API";
+
+    package = mkOption {
+      type = types.package;
+      inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) default;
+      defaultText = lib.literalMD "the package of the jcalapi flake";
+      description = "jcalapi package to run.";
+    };
 
     reloadHook = {
       enable = mkOption {
@@ -104,8 +111,8 @@ in
 
     wantedBy = mkOption {
       type = types.listOf types.str;
-      default = [ "default.target" ];
-      description = "Targets that should want the jcalapi user service.";
+      default = [ defaultTarget ];
+      description = "Targets that should want the jcalapi service.";
     };
 
     google = {
@@ -223,41 +230,27 @@ in
     extraEnvFile = mkOption {
       type = types.nullOr types.path;
       default = null;
-      description = "Optional EnvironmentFile to include.";
+      description = "File with VARIABLE=value lines, for passwords such as JCALAPI_SECRET.";
     };
   };
 
-  config = mkIf cfg.enable {
-    systemd.user.services.jcalapi = {
-      Unit = {
-        Description = "jcalapi calendar API (user service)";
-        # Start after the wanted-by targets so we don't block them from
-        # becoming active while jcalapi initialises (Google auth etc. can
-        # take minutes on a freshly booted machine).
-        After = cfg.wantedBy;
-      };
-      Install.WantedBy = cfg.wantedBy;
-
-      Service = {
-        ExecStart = "${cfg.package}/bin/jcalapi";
-        Restart = "on-failure";
-        Environment = lib.mapAttrsToList (n: v: "${n}=${v}") envAttrs;
-        EnvironmentFile = lib.optional (cfg.extraEnvFile != null) cfg.extraEnvFile;
-        WorkingDirectory = stateDir;
-        StateDirectory = "jcalapi";
-        StateDirectoryMode = "0700";
-        ExecStartPre = [
-          "${pkgs.coreutils}/bin/mkdir -p ${stateDir}"
-        ]
-        ++ (lib.optionals (cfg.google.credentialsFile != null) [
-          "${pkgs.coreutils}/bin/cp --dereference ${cfg.google.credentialsFile} ${credTarget}"
-          "${pkgs.coreutils}/bin/chmod 600 ${credTarget}"
-        ]);
-        ExecStartPost = lib.mkIf cfg.reloadHook.enable [
-          "${pkgs.coreutils}/bin/sleep ${toString cfg.reloadHook.delaySeconds}"
-          "${pkgs.curl}/bin/curl --max-time 30 -X POST http://127.0.0.1:${toString cfg.port}/reload"
-        ];
-      };
-    };
+  serviceConfig = {
+    ExecStart = "${cfg.package}/bin/jcalapi";
+    Restart = "on-failure";
+    EnvironmentFile = lib.optional (cfg.extraEnvFile != null) cfg.extraEnvFile;
+    WorkingDirectory = stateDir;
+    StateDirectory = "jcalapi";
+    StateDirectoryMode = "0700";
+    ExecStartPre = [
+      "${pkgs.coreutils}/bin/mkdir -p ${stateDir}"
+    ]
+    ++ lib.optionals (cfg.google.credentialsFile != null) [
+      "${pkgs.coreutils}/bin/cp --dereference --force ${credentialsSource} ${credTarget}"
+      "${pkgs.coreutils}/bin/chmod 600 ${credTarget}"
+    ];
+    ExecStartPost = lib.mkIf cfg.reloadHook.enable [
+      "${pkgs.coreutils}/bin/sleep ${toString cfg.reloadHook.delaySeconds}"
+      "${reloadScript}"
+    ];
   };
 }
