@@ -31,6 +31,7 @@ def test_browsers_load_the_current_files(web):
         page = web.get(path, follow_redirects=False)
         assert page.status_code == 200
         assert page.headers["cache-control"] == "no-cache"
+        assert " - jcalapi</title>" in page.text
         assert "last-modified" not in page.headers
         assets = re.findall(r'"(/static/[^"]+)"', page.text)
         assert len(assets) >= 4
