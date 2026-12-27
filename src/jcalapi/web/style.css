@@ -181,7 +181,7 @@ button:hover, .button:hover, .actions a:hover { border-color: var(--accent); }
   background: var(--now);
 }
 .empty { grid-column: 1 / -1; padding: 3rem 1rem; text-align: center; }
-footer { margin-top: 0.75rem; color: var(--soft); font-size: 0.875rem; }
+footer { margin-top: 0.75rem; color: var(--soft); font-size: 0.875rem; font-style: italic; text-align: right; }
 dialog {
   width: min(36rem, calc(100vw - 2rem));
   padding: 1.25rem 1.5rem;
