@@ -43,8 +43,8 @@ header {
 }
 h1 { margin: 0; font-size: 1.9rem; line-height: 1.15; font-weight: 600; }
 #next { margin: 0.2rem 0 0; color: var(--soft); min-height: 1.45em; }
-nav { display: flex; gap: 0.35rem; }
-button, #google-login, .actions a {
+.weeks { display: flex; gap: 0.35rem; }
+button, .button, #google-login, .actions a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -60,8 +60,8 @@ button, #google-login, .actions a {
   text-decoration: none;
   cursor: pointer;
 }
-button:hover, .actions a:hover { border-color: var(--accent); }
-nav button svg {
+button:hover, .button:hover, .actions a:hover { border-color: var(--accent); }
+.weeks button svg {
   width: 1.2rem;
   fill: none;
   stroke: currentColor;
@@ -69,7 +69,7 @@ nav button svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-nav button[aria-label] { padding: 0; }
+.weeks button[aria-label] { padding: 0; }
 #google {
   display: flex;
   flex-wrap: wrap;
@@ -195,6 +195,41 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .description { max-height: 40vh; overflow: auto; white-space: pre-line; overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
 
+/* Pages */
+.site { display: flex; gap: 1.25rem; margin-bottom: 1.25rem; }
+.site a { padding: 0.25rem 0; color: var(--soft); text-decoration: none; border-bottom: 3px solid transparent; }
+.site a:hover { color: var(--ink); }
+.site a[aria-current] { color: var(--ink); font-weight: 600; border-color: var(--now); }
+
+/* Settings and API */
+.text { max-width: 60rem; }
+.text header p { margin: 0.4rem 0 0; max-width: 65ch; color: var(--soft); }
+.setting { padding: 1.1rem 1.25rem; background: var(--sheet); border-bottom: 1px solid var(--line); }
+main > .setting:first-child, #examples > :first-child { border-radius: 0.6rem 0.6rem 0 0; }
+main > .setting:last-child { border-radius: 0 0 0.6rem 0.6rem; border: 0; }
+.setting-head { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: center; justify-content: space-between; }
+.setting h2 { margin: 0 0 0.3rem; font-size: 1.2rem; line-height: 1.3; }
+.setting p { margin: 0 0 0.75rem; max-width: 65ch; overflow-wrap: anywhere; }
+.state { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; }
+.state::before { content: ""; width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 2px solid currentColor; }
+.on .state { color: var(--accent); }
+.on .state::before, .attention .state::before { background: currentColor; }
+.off .state { color: var(--soft); }
+.attention .state, .missing { color: var(--now); }
+details { margin-top: 0.5rem; }
+summary { padding: 0.35rem 0; color: var(--soft); cursor: pointer; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+th, td { padding: 0.35rem 0.75rem 0.35rem 0; text-align: left; vertical-align: top; font-weight: 400; overflow-wrap: anywhere; }
+th { width: 28%; }
+td:last-child { width: 34%; padding-right: 0; }
+code { color: var(--soft); font-size: 0.85rem; }
+.unset { color: var(--soft); }
+.snippet { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+pre { margin: 0; padding: 0.55rem 0.8rem; border-radius: 0.4rem; background: var(--paper); font-size: 0.875rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.snippet pre { flex: 1 1 20rem; }
+.output { margin-top: 0.75rem; }
+.output pre { max-height: 22rem; overflow: auto; }
+
 /* Phones get a list of the days instead of the grid */
 @media (max-width: 47rem) {
   #week { display: block; padding-bottom: 0.5rem; }
@@ -204,4 +239,7 @@ dd { margin: 0; overflow-wrap: anywhere; }
   .track .event { position: static; width: 100% !important; height: auto !important; margin-top: 0.3rem; padding: 0.4rem 0.6rem; }
   .all-day .event { padding: 0.4rem 0.6rem; }
   .is-empty { display: none; }
+  tr { display: block; padding: 0.4rem 0; }
+  th, td, td:last-child { display: block; width: auto; padding: 0; }
+  th { color: var(--soft); }
 }

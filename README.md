@@ -73,8 +73,10 @@ The sign-in is stored as `google-token.json` next to `GOOGLE_CREDENTIALS`
 
 ## 🗓️ Web page
 
-<http://localhost:7042/> shows your week from all calendars, read-only. jcalapi
-has no login of its own: do not expose it to a network you do not trust.
+<http://localhost:7042/> shows your week from all calendars, read-only.
+`/settings` lists which calendars are on and what is missing for the others, and
+`/api` has commands to get started with the API. jcalapi has no login of its
+own: do not expose it to a network you do not trust.
 
 ## 📚 API Usage
 

@@ -1,7 +1,6 @@
 "use strict";
 
 const COLORS = ["#1f7a8c", "#c2571a", "#6a5acd", "#2e8b57", "#b03a6b", "#8a7a16", "#3b6fc4", "#8c5a3c"];
-const $ = (id) => document.getElementById(id);
 const locale = navigator.language;
 const fmt = (options) => new Intl.DateTimeFormat(locale, options);
 const clock = fmt({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -18,13 +17,6 @@ function readHidden() {
   } catch {
     return [];
   }
-}
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text != null) node.textContent = text;
-  return node;
 }
 
 function addDays(date, days) {
@@ -297,12 +289,6 @@ function drawGoogle(status) {
   if (!status.can_sign_in && status.state === "sign_in_required") {
     $("google-text").textContent += " No Google OAuth client is set up for the sign-in, see the README.";
   }
-}
-
-async function get(path) {
-  const response = await fetch(path);
-  if (!response.ok) throw new Error(`${path}: ${response.status}`);
-  return response.json();
 }
 
 async function load() {

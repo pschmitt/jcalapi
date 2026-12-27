@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>API</title>
+    <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/static/style.css" />
+    <script src="/static/common.js" defer></script>
+    <script src="/static/api.js" defer></script>
+  </head>
+  <body class="text">
+    <nav class="site" aria-label="Pages">
+      <a href="/">Calendar</a>
+      <a href="/settings">Settings</a>
+      <a href="/api" aria-current="page">API</a>
+    </nav>
+    <header>
+      <div>
+        <h1>Using the API</h1>
+        <p>Every address answers with JSON and needs no login. Copy a command into your terminal, or try it here.</p>
+      </div>
+    </header>
+    <main>
+      <div id="examples"></div>
+      <section class="setting" id="jq">
+        <h2>Today as a plain list</h2>
+        <p>Combine it with jq for scripts and status bars.</p>
+      </section>
+      <section class="setting">
+        <h2>All addresses and fields</h2>
+        <p>The full reference is generated from the code.</p>
+        <a class="button" href="/docs">Open the reference</a>
+      </section>
+    </main>
+  </body>
+</html>

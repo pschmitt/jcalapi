@@ -7,15 +7,21 @@
     <title>Calendar</title>
     <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/static/style.css" />
+    <script src="/static/common.js" defer></script>
     <script src="/static/app.js" defer></script>
   </head>
   <body>
+    <nav class="site" aria-label="Pages">
+      <a href="/" aria-current="page">Calendar</a>
+      <a href="/settings">Settings</a>
+      <a href="/api">API</a>
+    </nav>
     <header>
       <div>
         <h1 id="title">Calendar</h1>
         <p id="next"></p>
       </div>
-      <nav aria-label="Week">
+      <nav class="weeks" aria-label="Week">
         <button id="prev" type="button" aria-label="Previous week">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
         </button>

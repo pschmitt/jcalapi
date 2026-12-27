@@ -17,6 +17,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 import jcalapi.utils as utils
+from jcalapi import settings
 from jcalapi.backend import google_auth
 from jcalapi.backend.confluence import get_confluence_events
 from jcalapi.backend.exchange import get_exchange_events
@@ -42,6 +43,7 @@ LOADED_AT = {}
 CACHE = Cache(os.path.join(xdg.xdg_cache_home(), "jcalapi"))
 CACHE_KEY_META_SUFFIX = "-metadata"
 CACHE_EXPIRY = 60 * 10  # 10 minutes
+CACHE_KEY_ERROR_SUFFIX = "-error"
 CACHE_KEY_GOOGLE_STATE = "google-login-state"
 CACHE_RESTORED = ContextVar("CACHE_RESTORED", default=False)
 
@@ -111,10 +113,13 @@ def sync_from_cache():
 async def isolated(backend, request):
     """Await a backend's reload; its failure must not stop the others."""
     try:
-        return await request
+        res = await request
     except Exception as e:
         LOGGER.error(f"Reloading {backend} failed: {type(e).__name__}: {e}")
+        CACHE.set(f"{backend}{CACHE_KEY_ERROR_SUFFIX}", type(e).__name__)
         return {"events": None, "error": type(e).__name__}
+    CACHE.delete(f"{backend}{CACHE_KEY_ERROR_SUFFIX}")
+    return res
 
 
 async def cache_restore():
@@ -148,7 +153,7 @@ async def _refresh_loop():
         else:
             LOGGER.info("Refreshing events data")
             await reload()
-        await asyncio.sleep(60 * 5)
+        await asyncio.sleep(60 * settings.REFRESH_MINUTES)
 
 
 @app.post("/reload")
@@ -254,7 +259,7 @@ async def reload_exchange(
     username: Optional[str] = None,
     password: Optional[str] = None,
     shared_inboxes: Optional[List[str]] = None,
-    autodiscovery: Optional[bool] = True,
+    autodiscovery: Optional[bool] = None,
     service_endpoint: Optional[str] = None,
     auth_type: Optional[str] = None,
     version: Optional[str] = None,
@@ -270,7 +275,7 @@ async def reload_exchange(
     )
     exchange_autodiscovery = (
         autodiscovery
-        if autodiscovery
+        if autodiscovery is not None
         else os.environ.get("EXCHANGE_AUTODISCOVERY", "true").lower()
         in ["true", "yes", "1", "enable"]
     )
@@ -368,10 +373,9 @@ async def reload_google(
     return {"events": len(CALENDAR_DATA.get(backend, []))}
 
 
-@app.get("/", include_in_schema=False)
-async def web_page():
+def web_file(name):
     return FileResponse(
-        os.path.join(WEB_DIR, "index.html"),
+        os.path.join(WEB_DIR, name),
         headers={
             "Content-Security-Policy": (
                 "default-src 'none'; script-src 'self'; style-src 'self'; "
@@ -381,6 +385,34 @@ async def web_page():
             "Referrer-Policy": "no-referrer",
         },
     )
+
+
+@app.get("/", include_in_schema=False)
+async def web_calendar():
+    return web_file("index.html")
+
+
+@app.get("/settings", include_in_schema=False)
+async def web_settings():
+    return web_file("settings.html")
+
+
+@app.get("/api", include_in_schema=False)
+async def web_api():
+    return web_file("api.html")
+
+
+@app.get("/settings.json")
+async def get_settings():
+    """The current settings. Secrets are only reported as set or not."""
+    res = settings.describe()
+    for backend in res["backends"]:
+        backend["error"] = CACHE.get(
+            f"{backend['id']}{CACHE_KEY_ERROR_SUFFIX}"
+        )
+        if backend["id"] == "google":
+            backend["can_sign_in"] = google_auth.client_config() is not None
+    return res
 
 
 @app.get("/auth/google/status")
