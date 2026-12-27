@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -22,6 +24,18 @@ def test_pages(web):
         assert web.get(path).status_code == 200
     for asset in ("common.js", "settings.js", "api.js"):
         assert web.get(f"/static/{asset}").status_code == 200
+
+
+def test_browsers_load_the_current_files(web):
+    for path in ("/", "/settings", "/api"):
+        page = web.get(path)
+        assert page.headers["cache-control"] == "no-cache"
+        assert "last-modified" not in page.headers
+        assets = re.findall(r'"(/static/[^"]+)"', page.text)
+        assert len(assets) >= 4
+        for asset in assets:
+            assert asset.endswith(f"?v={app_module.WEB_VERSION}")
+            assert web.get(asset).status_code == 200
 
 
 def test_missing_settings_are_listed(web, monkeypatch):

@@ -22,6 +22,8 @@
   }
 }
 * { box-sizing: border-box; }
+/* Keeps the header in place between pages with and without a scrollbar */
+html { scrollbar-gutter: stable; }
 [hidden] { display: none !important; }
 body {
   margin: 0 auto;
@@ -150,7 +152,9 @@ button:hover, .button:hover, .actions a:hover { border-color: var(--accent); }
   background: color-mix(in srgb, var(--cal) var(--tint), var(--sheet));
 }
 .event span { color: var(--soft); }
-.event b { max-width: 100%; font-weight: 600; overflow-wrap: break-word; hyphens: auto; }
+.event b { max-width: 100%; font-weight: 600; }
+.event.narrow { padding: 0.15rem 0.2rem 0.15rem 0.3rem; font-size: 0.78rem; }
+.event.narrow span { display: none; }
 .event.past { --tint: 9%; }
 .event.past b { color: var(--soft); }
 .event.off b { text-decoration: line-through; }
@@ -197,12 +201,12 @@ dd { margin: 0; overflow-wrap: anywhere; }
 
 /* Pages */
 .site { display: flex; gap: 1.25rem; margin-bottom: 1.25rem; }
-.site a { padding: 0.25rem 0; color: var(--soft); text-decoration: none; border-bottom: 3px solid transparent; }
+.site a { padding: 0.25rem 0; font-weight: 500; color: var(--soft); text-decoration: none; border-bottom: 3px solid transparent; }
 .site a:hover { color: var(--ink); }
-.site a[aria-current] { color: var(--ink); font-weight: 600; border-color: var(--now); }
+.site a[aria-current] { color: var(--ink); border-color: var(--now); }
 
 /* Settings and API */
-.text { max-width: 60rem; }
+.text main { max-width: 60rem; }
 .text header p { margin: 0.4rem 0 0; max-width: 65ch; color: var(--soft); }
 .setting { padding: 1.1rem 1.25rem; background: var(--sheet); border-bottom: 1px solid var(--line); }
 main > .setting:first-child, #examples > :first-child { border-radius: 0.6rem 0.6rem 0 0; }
@@ -238,6 +242,8 @@ pre { margin: 0; padding: 0.55rem 0.8rem; border-radius: 0.4rem; background: var
   .all-day, .track { border: 0; height: auto; background: none; padding: 0 0.75rem; }
   .track .event { position: static; width: 100% !important; height: auto !important; margin-top: 0.3rem; padding: 0.4rem 0.6rem; }
   .all-day .event { padding: 0.4rem 0.6rem; }
+  .event.narrow { font-size: 0.85rem; }
+  .event.narrow span { display: inline; }
   .is-empty { display: none; }
   tr { display: block; padding: 0.4rem 0; }
   th, td, td:last-child { display: block; width: auto; padding: 0; }

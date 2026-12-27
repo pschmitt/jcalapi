@@ -56,6 +56,7 @@ function eventButton(e) {
   button.style.setProperty("--cal", color(e.calendar));
   button.classList.toggle("past", e.to < new Date());
   button.classList.toggle("off", cancelled(e));
+  button.title = `${e.summary || "Untitled"}, ${times(e)}`;
   button.append(el("b", "", e.summary || "Untitled"));
   if (!allDay(e)) button.append(el("span", "", times(e)));
   button.addEventListener("click", () => showDetails(e));
@@ -75,6 +76,7 @@ function place(list, track, day, firstHour) {
       item.column = c;
     }
     for (const item of group) {
+      item.node.classList.toggle("narrow", columns.length > 2);
       const { style } = item.node;
       style.top = `calc(var(--hour) * ${item.top - firstHour})`;
       style.height = `calc(var(--hour) * ${item.bottom - item.top})`;

@@ -1,5 +1,6 @@
 import asyncio
 import datetime
+import hashlib
 import logging
 import os
 import re
@@ -13,7 +14,7 @@ from dateutil.parser import parse as dparse
 from diskcache import Cache
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 import jcalapi.utils as utils
@@ -66,6 +67,18 @@ END_DATE = datetime.datetime.now(tz=tzlocal.get_localzone()).replace(
 LOGGER = logging.getLogger(__name__)
 
 WEB_DIR = os.path.join(os.path.dirname(__file__), "web")
+
+
+def web_version():
+    """Changes with every change to the web files."""
+    digest = hashlib.sha256()
+    for name in sorted(os.listdir(WEB_DIR)):
+        with open(os.path.join(WEB_DIR, name), "rb") as f:
+            digest.update(f.read())
+    return digest.hexdigest()[:12]
+
+
+WEB_VERSION = web_version()
 OAUTH_COOKIE = "jcalapi_oauth_state"
 OAUTH_EXPIRY = 60 * 10  # 10 minutes
 
@@ -374,9 +387,15 @@ async def reload_google(
 
 
 def web_file(name):
-    return FileResponse(
-        os.path.join(WEB_DIR, name),
+    with open(os.path.join(WEB_DIR, name), encoding="utf-8") as f:
+        page = f.read()
+    # Files in the Nix store are dated 1970, so browsers would keep using
+    # their old copies for years. A new version gets new addresses instead.
+    page = re.sub(r'"(/static/[^"?]+)"', rf'"\1?v={WEB_VERSION}"', page)
+    return HTMLResponse(
+        page,
         headers={
+            "Cache-Control": "no-cache",
             "Content-Security-Policy": (
                 "default-src 'none'; script-src 'self'; style-src 'self'; "
                 "img-src 'self'; connect-src 'self'; base-uri 'none'; "
