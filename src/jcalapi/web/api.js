@@ -41,19 +41,28 @@ function placeAnswer() {
   $("side").hidden = !wide.matches;
 }
 
-function colored(json) {
-  const pre = el("pre", "json");
-  const token = /("(?:\\.|[^"\\])*")(\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
+// Wraps every match in a span. kindOf returns [class, text], the rest of the
+// match stays plain.
+function highlight(text, token, kindOf) {
+  const pre = el("pre", "code");
   let end = 0;
-  for (const match of json.matchAll(token)) {
-    pre.append(json.slice(end, match.index));
-    const [text, string, colon] = match;
-    const kind = colon ? "key" : string ? "string" : text === "null" ? "null" : "number";
-    pre.append(el("span", kind, string || text), colon || "");
-    end = match.index + text.length;
+  for (const match of text.matchAll(token)) {
+    const [kind, part] = kindOf(match);
+    pre.append(text.slice(end, match.index), el("span", kind, part), match[0].slice(part.length));
+    end = match.index + match[0].length;
   }
-  pre.append(json.slice(end));
+  pre.append(text.slice(end));
   return pre;
+}
+
+function coloredJson(json) {
+  const token = /("(?:\\.|[^"\\])*")(\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
+  return highlight(json, token, ([text, string, colon]) => [colon ? "key" : string ? "string" : text === "null" ? "null" : "number", string || text]);
+}
+
+function coloredCommand(command) {
+  const token = /'[^']*'|(?<=^|\| )\w+|-\w+|\b[A-Z]+\b/g;
+  return highlight(command, token, ([text]) => [text[0] === "'" ? "string" : text[0] === "-" ? "number" : /^[A-Z]+$/.test(text) ? "number" : "key", text]);
 }
 
 function summary(data) {
@@ -64,7 +73,7 @@ function summary(data) {
 
 function jsonAnswer(data) {
   const shown = Array.isArray(data) ? data.slice(0, MAX_EVENTS) : data;
-  return colored(JSON.stringify(shown, null, 2));
+  return coloredJson(JSON.stringify(shown, null, 2));
 }
 
 function listAnswer(data) {
@@ -103,7 +112,7 @@ function draw(calendars) {
       const text = command(example, path) + (example.pipe || "");
       const section = el("section", "setting");
       const row = el("div", "snippet");
-      row.append(el("pre", "", text), copyButton(text), tryButton(example, path, section));
+      row.append(coloredCommand(text), copyButton(text), tryButton(example, path, section));
       section.append(el("h2", "", example.title), el("p", "", example.text), row);
       return section;
     }),

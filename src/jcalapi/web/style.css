@@ -216,7 +216,7 @@ dd { margin: 0; overflow-wrap: anywhere; }
 @media (min-width: 75rem) {
   .columns { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
   #side { position: sticky; top: 1.25rem; }
-  #side .json, #side pre { max-height: calc(100vh - 9rem); }
+  #side .code, #side pre { max-height: calc(100vh - 9rem); }
 }
 .text header p { margin: 0.4rem 0 0; max-width: 65ch; color: var(--soft); }
 .setting { padding: 1.1rem 1.25rem; background: var(--sheet); border-bottom: 1px solid var(--line); }
@@ -245,11 +245,11 @@ pre { margin: 0; padding: 0.55rem 0.8rem; min-height: 2.5rem; border-radius: 0.4
 .setting #answer { margin-top: 0.75rem; padding: 0; }
 .setting #answer h2 { display: none; }
 .setting #answer pre { max-height: 24rem; }
-.json { color: var(--soft); }
-.json .key { color: var(--accent); }
-.json .string { color: var(--ink); }
-.json .number { color: var(--now); }
-.json .null { font-style: italic; }
+.code { color: var(--soft); }
+.code .key { color: var(--accent); }
+.code .string { color: var(--ink); }
+.code .number { color: var(--now); }
+.code .null { font-style: italic; }
 
 /* Phones get a list of the days instead of the grid */
 @media (max-width: 47rem) {
