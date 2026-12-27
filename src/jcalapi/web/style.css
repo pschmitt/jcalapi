@@ -270,3 +270,4 @@ pre { margin: 0; padding: 0.55rem 0.8rem; min-height: 2.5rem; border-radius: 0.4
 }
 .feed { margin-top: 0.75rem; }
 .feed h3 { margin: 0 0 0.3rem; font-size: 1rem; }
+.setting p.feed { margin: 1.25rem 0 0; }

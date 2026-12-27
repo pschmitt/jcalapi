@@ -11,11 +11,11 @@ STATUS = {"confirmed", "tentative", "cancelled"}
 MEDIA_TYPE = "text/calendar; charset=utf-8"
 
 
-def _datetime(value):
+def moment(value):
     return dparse(value) if isinstance(value, str) else value
 
 
-def _uid(event):
+def uid(event):
     """Unique per occurrence: the parts of a series can share their uid."""
     parts = [event.get(x) for x in ("backend", "calendar", "uid", "start")]
     digest = hashlib.sha256("\n".join(map(str, parts)).encode("utf-8"))
@@ -23,7 +23,7 @@ def _uid(event):
 
 
 def _dates(event):
-    start, end = _datetime(event["start"]), _datetime(event["end"])
+    start, end = moment(event["start"]), moment(event["end"])
     if not event.get("whole_day"):
         return start.astimezone(UTC), end.astimezone(UTC)
     # The end of a whole day is 23:59:59 here, but the next day in iCalendar
@@ -36,7 +36,7 @@ def _component(event, stamp):
     start, end = _dates(event)
     extra = event.get("extra") or {}
     res = icalendar.Event()
-    res.add("uid", _uid(event))
+    res.add("uid", uid(event))
     res.add("dtstamp", stamp)
     res.add("dtstart", start)
     res.add("dtend", end)
@@ -62,12 +62,13 @@ def _component(event, stamp):
     return res
 
 
-def feed(events, name):
+def feed(events, name, stamp=None):
     calendar = icalendar.Calendar()
     calendar.add("prodid", "-//pschmitt//jcalapi//EN")
     calendar.add("version", "2.0")
-    calendar.add("x-wr-calname", name)
-    stamp = datetime.datetime.now(tz=UTC)
+    if name:
+        calendar.add("x-wr-calname", name)
+    stamp = stamp or datetime.datetime.now(tz=UTC)
     for event in events:
         calendar.add_component(_component(event, stamp))
     return calendar.to_ical()

@@ -32,17 +32,20 @@ function copyButton(text) {
   return button;
 }
 
+function addressRow(title, address) {
+  const row = el("div", "snippet");
+  row.append(el("pre", "", address), copyButton(address));
+  const section = el("section", "feed");
+  section.append(el("h3", "", title), row);
+  return section;
+}
+
 function drawFeeds(feeds) {
   const names = feeds.map((f) => f.name);
   $("feeds").replaceChildren(
     ...feeds.map((feed) => {
-      const address = location.origin + feed.path;
       const twice = names.filter((n) => n === feed.name).length > 1;
-      const row = el("div", "snippet");
-      row.append(el("pre", "", address), copyButton(address));
-      const section = el("section", "feed");
-      section.append(el("h3", "", feed.name ? feed.name + (twice ? ` (${feed.backend})` : "") : "All calendars"), row);
-      return section;
+      return addressRow(feed.name ? feed.name + (twice ? ` (${feed.backend})` : "") : "All calendars", location.origin + feed.path);
     }),
   );
 }
@@ -140,6 +143,7 @@ wide.addEventListener("change", placeAnswer);
 placeAnswer();
 draw([]);
 drawFeeds([{ path: "/calendar.ics" }]);
+$("caldav").replaceChildren(addressRow("CalDAV", `${location.origin}/dav/`));
 Promise.all([get("/events"), get("/settings.json")])
   .then(([events, settings]) => {
     drawFeeds(settings.feeds);

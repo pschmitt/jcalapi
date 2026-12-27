@@ -18,7 +18,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 import jcalapi.utils as utils
-from jcalapi import ical, settings
+from jcalapi import dav, ical, settings
 from jcalapi.auth import (
     CALENDAR_FEEDS,
     FEED_PATH,
@@ -48,6 +48,8 @@ app.add_middleware(SecretMiddleware)
 CALENDAR_DATA = {"confluence": [], "exchange": [], "google": []}
 # When the local copy in CALENDAR_DATA was last updated, per backend
 LOADED_AT = {}
+# The same events for CalDAV, with the LOADED_AT they were made from
+DAV_CALENDARS = {}
 CACHE = Cache(os.path.join(xdg.xdg_cache_home(), "jcalapi"))
 CACHE_KEY_META_SUFFIX = "-metadata"
 CACHE_EXPIRY = 60 * 10  # 10 minutes
@@ -596,6 +598,48 @@ def calendar_feed(backend: str, name: str):
         raise HTTPException(status_code=404, detail="Unknown backend")
     events = [x for x in CALENDAR_DATA[backend] if x.get("calendar") == name]
     return feed_response(events, name, backend in LOADED_AT)
+
+
+def dav_calendars():
+    """All calendars for CalDAV, or None if nothing is loaded yet."""
+    sync_from_cache()
+    res = {}
+    for backend, loaded_at in list(LOADED_AT.items()):
+        if DAV_CALENDARS.get(backend, (None,))[0] != loaded_at:
+            calendars = dav.collections(backend, CALENDAR_DATA[backend])
+            DAV_CALENDARS[backend] = (loaded_at, calendars)
+        res |= DAV_CALENDARS[backend][1]
+    return res if LOADED_AT else None
+
+
+@app.api_route(
+    "/.well-known/caldav",
+    methods=["GET", "PROPFIND"],
+    include_in_schema=False,
+)
+async def caldav_discovery():
+    return RedirectResponse(dav.ROOT, status_code=301)
+
+
+@app.api_route("/", methods=["OPTIONS", "PROPFIND"], include_in_schema=False)
+@app.api_route(
+    "/dav{path:path}",
+    methods=dav.READ + dav.WRITE,
+    include_in_schema=False,
+)
+async def caldav(request: Request):
+    body = await request.body()
+
+    def answer():
+        return dav.handle(
+            request.method,
+            request.scope["path"],
+            request.headers,
+            body,
+            dav_calendars(),
+        )
+
+    return await run_in_threadpool(answer)
 
 
 @app.get("/meta")

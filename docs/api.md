@@ -1,6 +1,7 @@
 # API
 
-Every endpoint answers with JSON, except the [calendar feeds](#calendar-feeds). If a [password](configuration.md#password) is
+Every endpoint answers with JSON, except the [calendar feeds](#calendar-feeds) and
+[CalDAV](#caldav). If a [password](configuration.md#password) is
 set, add `-u ":$JCALAPI_SECRET"` to the `curl` commands.
 
 <http://localhost:7042/api/> has the commands to copy or try, and
@@ -20,6 +21,7 @@ set, add `-u ":$JCALAPI_SECRET"` to the `curl` commands.
 | `GET /events/{backend}/{calendar}` | Only one calendar |
 | `GET /calendar.ics` | All calendars as one [iCalendar feed](#calendar-feeds) |
 | `GET /calendars/{backend}/{calendar}.ics` | One calendar as an iCalendar feed |
+| `/dav/` | All calendars over [CalDAV](#caldav) |
 | `GET /meta` | Last update and number of events per backend |
 | `GET /settings.json` | The current settings; passwords only as set or not set |
 | `POST /reload` | Fetch all calendars again |
@@ -103,6 +105,21 @@ like a password. It changes when you change `JCALAPI_SECRET`.
 type = "ics"
 server_url = "http://localhost:7042/calendar.ics"
 ```
+
+## CalDAV
+
+Apps that support CalDAV find all calendars, with their names and colors, at
+`http://localhost:7042/dav/`. For apps that ask for a server, the address
+without `/dav/` works too.
+
+- It is read-only: jcalapi refuses new, changed and deleted events.
+- Repeating events are already expanded, so every occurrence is its own event.
+- A calendar is only listed while it has events in the days that are loaded.
+- If a [password](configuration.md#password) is set, sign in with it. Any
+  username works. Without a password, enter anything if the app insists.
+
+Many apps, on phones for example, only accept HTTPS. jcalapi does not offer that
+itself, so put a reverse proxy in front of it.
 
 ## Examples
 
