@@ -1,6 +1,6 @@
 # API
 
-Every endpoint answers with JSON. If a [password](configuration.md#password) is
+Every endpoint answers with JSON, except the [calendar feeds](#calendar-feeds). If a [password](configuration.md#password) is
 set, add `-u ":$JCALAPI_SECRET"` to the `curl` commands.
 
 <http://localhost:7042/api/> has the commands to copy or try, and
@@ -18,12 +18,14 @@ set, add `-u ":$JCALAPI_SECRET"` to the `curl` commands.
 | `GET /events` | Everything that is loaded |
 | `GET /events/{backend}` | Only `google`, `exchange` or `confluence` |
 | `GET /events/{backend}/{calendar}` | Only one calendar |
+| `GET /calendar.ics` | All calendars as one [iCalendar feed](#calendar-feeds) |
+| `GET /calendars/{backend}/{calendar}.ics` | One calendar as an iCalendar feed |
 | `GET /meta` | Last update and number of events per backend |
 | `GET /settings.json` | The current settings; passwords only as set or not set |
 | `POST /reload` | Fetch all calendars again |
 | `POST /reload/{backend}` | Fetch one backend again |
 
-`/today`, `/now`, `/tomorrow` and `/agenda` take `ignore_calendars` to leave
+`/today`, `/now`, `/tomorrow`, `/agenda` and `/calendar.ics` take `ignore_calendars` to leave
 calendars out. Repeat it for more than one:
 
 ```sh
@@ -57,6 +59,7 @@ Only days between `PAST_DAYS_IMPORT` and `FUTURE_DAYS_IMPORT` are loaded, see
   "whole_day": false,
   "is_recurring": false,
   "categories": ["Projects"],
+  "reminders": [15],
   "status": "confirmed",
   "extra": {
     "conference_type": null,
@@ -68,8 +71,38 @@ Only days between `PAST_DAYS_IMPORT` and `FUTURE_DAYS_IMPORT` are loaded, see
 ```
 
 - `conference_url` is the first Zoom or Teams link found in the event.
+- `reminders` are minutes before the start. Google and Exchange have them.
+- `color` is the color of the event, or else of its calendar. `selected` says
+  whether the calendar is ticked in Google Calendar. Only Google has both.
 - `extra` depends on the backend. For Google it has a `link` to the event, for
   Confluence a `url`.
+
+## Calendar feeds
+
+Calendar apps can subscribe to jcalapi, read-only. `/calendar.ics` has all
+calendars, `/calendars/{backend}/{calendar}.ics` only one, for example
+`/calendars/google/Work.ics`. The [API page](http://localhost:7042/api/) lists
+the address of every calendar that has events, ready to copy.
+
+A feed has the days that are loaded, with meeting links, colors and reminders.
+An unknown calendar gives an empty feed, not an error. Until the first events
+are loaded, the answer is 503.
+
+`/calendar.ics?only_selected=true` leaves out the calendars that are not ticked
+in Google Calendar.
+
+If a [password](configuration.md#password) is set, use the address from the API
+page: it ends in `?key=...` (add more parameters with `&`) and works without the password, because many
+calendar apps cannot send one. A key opens only its own feed. Treat the address
+like a password. It changes when you change `JCALAPI_SECRET`.
+
+[Noctalia](https://docs.noctalia.dev) for example:
+
+```toml
+[calendar.account.jcalapi]
+type = "ics"
+server_url = "http://localhost:7042/calendar.ics"
+```
 
 ## Examples
 

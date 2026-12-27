@@ -32,6 +32,21 @@ function copyButton(text) {
   return button;
 }
 
+function drawFeeds(feeds) {
+  const names = feeds.map((f) => f.name);
+  $("feeds").replaceChildren(
+    ...feeds.map((feed) => {
+      const address = location.origin + feed.path;
+      const twice = names.filter((n) => n === feed.name).length > 1;
+      const row = el("div", "snippet");
+      row.append(el("pre", "", address), copyButton(address));
+      const section = el("section", "feed");
+      section.append(el("h3", "", feed.name ? feed.name + (twice ? ` (${feed.backend})` : "") : "All calendars"), row);
+      return section;
+    }),
+  );
+}
+
 const MAX_EVENTS = 10;
 const wide = matchMedia("(min-width: 75rem)");
 let answered = null; // the section whose answer is shown
@@ -124,8 +139,10 @@ function draw(calendars) {
 wide.addEventListener("change", placeAnswer);
 placeAnswer();
 draw([]);
+drawFeeds([{ path: "/calendar.ics" }]);
 Promise.all([get("/events"), get("/settings.json")])
   .then(([events, settings]) => {
+    drawFeeds(settings.feeds);
     secret = settings.general.some((o) => o.name === "JCALAPI_SECRET" && o.set);
     if (secret) $("login").textContent = "Every address answers with JSON and asks for the password. The commands take it from JCALAPI_SECRET in your terminal.";
     if (!answered) draw([...new Set(events.map((e) => e.calendar).filter(Boolean))].sort());

@@ -37,7 +37,8 @@ dark. Use made-up events only, never a real calendar.
 - Add or update focused tests for API and caching changes; use local fixtures
   rather than live calendar services.
 - Everything is behind `JCALAPI_SECRET` when it is set (`src/jcalapi/auth.py`).
-  Do not add an address that bypasses it.
+  Do not add an address that bypasses it. The calendar feeds also accept a key
+  of their own, which opens nothing else.
 - The web page (`src/jcalapi/web/`) is plain HTML, CSS and JavaScript without a
   build step. Every button has an icon, and the header stays in the same place
   on all pages. `assets/logo.svg` and `src/jcalapi/web/icon.svg` are the same

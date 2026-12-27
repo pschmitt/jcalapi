@@ -247,6 +247,12 @@ def sync_get_exchange_events(
                 "is_recurring": ev.is_recurring,
                 "status": ev_status,
                 "categories": ev.categories,
+                "reminders": (
+                    [ev.reminder_minutes_before_start]
+                    if ev.reminder_is_set
+                    and ev.reminder_minutes_before_start is not None
+                    else []
+                ),
                 "extra": {
                     "conference_type": ev.conference_type,
                     "meeting_workspace_url": ev.meeting_workspace_url,

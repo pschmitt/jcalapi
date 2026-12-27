@@ -25,6 +25,8 @@
   [`docs/configuration.md`](docs/configuration.md).
 - **JSON API**: today, right now, tomorrow or any other day, for status bars,
   scripts and dashboards. See [`docs/api.md`](docs/api.md).
+- **Calendar feeds**: subscribe to all calendars or a single one from any app
+  that reads iCalendar (`.ics`). See [API](docs/api.md#calendar-feeds).
 - **Local cache**: events are fetched every 5 minutes, and requests are
   answered from the cache instead of the calendar server.
 - **Meeting links**: Zoom and Teams links are picked out of the location and
@@ -72,7 +74,7 @@ Open <http://localhost:7042/> for the week view. If a calendar is missing,
 | [Installation](docs/install.md) | Nix, NixOS, Home Manager, pip and the container image |
 | [Configuration](docs/configuration.md) | Every environment variable, with examples, and the password |
 | [Google Calendar](docs/google.md) | Credentials files and the sign-in |
-| [API](docs/api.md) | Endpoints, event format and examples |
+| [API](docs/api.md) | Endpoints, calendar feeds, event format and examples |
 | [Web page](docs/web.md) | Week view, settings and API pages |
 | [Development](docs/development.md) | Setup, tests and formatting |
 

@@ -14,12 +14,17 @@ from dateutil.parser import parse as dparse
 from diskcache import Cache
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 import jcalapi.utils as utils
-from jcalapi import settings
-from jcalapi.auth import SecretMiddleware
+from jcalapi import ical, settings
+from jcalapi.auth import (
+    CALENDAR_FEEDS,
+    FEED_PATH,
+    SecretMiddleware,
+    feed_address,
+)
 from jcalapi.backend import google_auth
 from jcalapi.backend.confluence import get_confluence_events
 from jcalapi.backend.exchange import get_exchange_events
@@ -431,6 +436,7 @@ async def web_api():
 async def get_settings():
     """The current settings. Secrets are only reported as set or not."""
     res = settings.describe()
+    res["feeds"] = feeds()
     for backend in res["backends"]:
         backend["error"] = CACHE.get(
             f"{backend['id']}{CACHE_KEY_ERROR_SUFFIX}"
@@ -531,6 +537,65 @@ async def events(
         LOGGER.info(f"Filtering events by calendar name: {calendar}")
         res = [x for x in res if x.get("calendar") == calendar]
     return res
+
+
+def feeds():
+    """The addresses to subscribe to: everything, then each calendar."""
+    sync_from_cache()
+    calendars = {
+        (x["calendar"], backend)
+        for backend, events in CALENDAR_DATA.items()
+        for x in events
+        if x.get("calendar")
+    }
+    return [{"name": None, "backend": None, "path": feed_address()}] + [
+        {
+            "name": name,
+            "backend": backend,
+            "path": feed_address(f"{CALENDAR_FEEDS}{backend}/{name}.ics"),
+        }
+        for name, backend in sorted(calendars)
+    ]
+
+
+def feed_response(events, name, loaded):
+    if not loaded:
+        # Calendar apps then keep their events, an empty feed would clear them
+        raise HTTPException(status_code=503, detail="No events are loaded yet")
+    return Response(
+        ical.feed(events, name),
+        media_type=ical.MEDIA_TYPE,
+        headers={"Cache-Control": "no-cache"},
+    )
+
+
+@app.get(FEED_PATH, response_class=Response)
+def merged_feed(
+    ignore_calendars: Optional[List[str]] = Query(None),
+    only_selected: bool = False,
+):
+    """All calendars in one iCalendar feed, to subscribe to.
+
+    only_selected leaves out calendars that are not ticked in Google Calendar.
+    """
+    sync_from_cache()
+    events = events_merged(ignore_calendars)
+    if only_selected:
+        events = [x for x in events if x.get("selected", True)]
+    return feed_response(events, "jcalapi", bool(LOADED_AT))
+
+
+@app.get(CALENDAR_FEEDS + "{backend}/{name:path}.ics", response_class=Response)
+def calendar_feed(backend: str, name: str):
+    """One calendar as an iCalendar feed, to subscribe to.
+
+    It is empty if the calendar has no events or does not exist.
+    """
+    sync_from_cache()
+    if backend not in CALENDAR_DATA:
+        raise HTTPException(status_code=404, detail="Unknown backend")
+    events = [x for x in CALENDAR_DATA[backend] if x.get("calendar") == name]
+    return feed_response(events, name, backend in LOADED_AT)
 
 
 @app.get("/meta")

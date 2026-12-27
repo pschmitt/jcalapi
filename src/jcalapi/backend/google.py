@@ -10,11 +10,58 @@ from functools import partial
 
 import tzlocal
 from gcsa.google_calendar import GoogleCalendar
+from gcsa.reminders import Reminder
+from gcsa.serializers.reminder_serializer import ReminderSerializer
 
 from jcalapi.backend.google_auth import load_credentials
 from jcalapi.events import guess_conference_location
 
 LOGGER = logging.getLogger(__name__)
+
+
+# https://developers.google.com/calendar/api/v3/reference/colors/get
+EVENT_COLORS = {
+    "1": "#7986cb",
+    "2": "#33b679",
+    "3": "#8e24aa",
+    "4": "#e67c73",
+    "5": "#f6bf26",
+    "6": "#f4511e",
+    "7": "#039be5",
+    "8": "#616161",
+    "9": "#3f51b5",
+    "10": "#0b8043",
+    "11": "#d50000",
+}
+
+
+def _reminder(data):
+    return Reminder(data["method"], int(data["minutes"]))
+
+
+# gcsa turns a reminder at the start (0 minutes) into its default, 30 minutes
+ReminderSerializer._to_object = staticmethod(_reminder)
+
+
+def popup_reminders(event, calendar, whole_day):
+    """Minutes before the start, of the reminders Google shows on a device."""
+    if any(
+        x.is_self and x.response_status == "declined"
+        for x in event.attendees or []
+    ):
+        return []
+    if event.default_reminders:
+        # They do not apply to whole days
+        reminders = [] if whole_day else calendar.default_reminders
+    else:
+        reminders = event.reminders
+    return sorted(
+        {
+            x.minutes_before_start
+            for x in reminders or []
+            if x.method == "popup" and x.minutes_before_start is not None
+        }
+    )
 
 
 def parse_args():
@@ -147,7 +194,7 @@ def sync_get_google_events(
             else:
                 ev_end = ev_end.astimezone(local_tz)
 
-            location = guess_conference_location(
+            conference_url = guess_conference_location(
                 {
                     "location": ev.location,
                     "description": ev.description,
@@ -167,13 +214,20 @@ def sync_get_google_events(
                 "description": (
                     None if ev.description == "\n" else ev.description
                 ),
-                "location": location,
+                # A meeting link wins over the room
+                "location": conference_url or ev.location,
+                "conference_url": conference_url
+                or ev.other.get("hangoutLink"),
                 "start": ev_start,
                 "end": ev_end,
                 "whole_day": whole_day,
                 "is_recurring": ev.is_recurring_instance,
                 "status": ev.other.get("status"),
                 "categories": None,  # TODO
+                "color": EVENT_COLORS.get(ev.color_id, cal.background_color),
+                # Ticked in the list of calendars in Google Calendar
+                "selected": bool(cal.selected),
+                "reminders": popup_reminders(ev, cal, whole_day),
                 "extra": {
                     "conference_solution": ev.conference_solution,
                     "link": ev.other.get("htmlLink"),
