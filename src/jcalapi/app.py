@@ -412,11 +412,13 @@ async def web_calendar():
 
 
 @app.get("/settings", include_in_schema=False)
+@app.get("/settings/", include_in_schema=False)
 async def web_settings():
     return web_file("settings.html")
 
 
 @app.get("/api", include_in_schema=False)
+@app.get("/api/", include_in_schema=False)
 async def web_api():
     return web_file("api.html")
 

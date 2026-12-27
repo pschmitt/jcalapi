@@ -13,8 +13,8 @@
   <body class="text">
     <nav class="site" aria-label="Pages">
       <a href="/">Calendar</a>
-      <a href="/settings" aria-current="page">Settings</a>
-      <a href="/api">API</a>
+      <a href="/settings/" aria-current="page">Settings</a>
+      <a href="/api/">API</a>
     </nav>
     <header>
       <div>
@@ -22,6 +22,9 @@
         <p>This page only shows the settings. To change one, set its environment variable and restart jcalapi.</p>
       </div>
     </header>
-    <main id="settings"></main>
+    <main class="columns">
+      <div class="panel" id="settings"></div>
+      <aside class="panel" id="general"></aside>
+    </main>
   </body>
 </html>

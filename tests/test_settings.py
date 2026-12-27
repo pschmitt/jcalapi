@@ -27,8 +27,9 @@ def test_pages(web):
 
 
 def test_browsers_load_the_current_files(web):
-    for path in ("/", "/settings", "/api"):
-        page = web.get(path)
+    for path in ("/", "/settings", "/settings/", "/api", "/api/"):
+        page = web.get(path, follow_redirects=False)
+        assert page.status_code == 200
         assert page.headers["cache-control"] == "no-cache"
         assert "last-modified" not in page.headers
         assets = re.findall(r'"(/static/[^"]+)"', page.text)

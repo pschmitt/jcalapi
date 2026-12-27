@@ -256,18 +256,18 @@ function showDetails(e) {
   const actions = dialog.querySelector(".actions");
   actions.replaceChildren();
   const links = [
-    ["Join meeting", webLink(e.conference_url) || webLink(e.location)],
-    ["Open in Google Calendar", webLink(e.extra && e.extra.link)],
+    ["Join meeting", "video", webLink(e.conference_url) || webLink(e.location)],
+    ["Open in Google Calendar", "open", webLink(e.extra && e.extra.link)],
   ];
-  for (const [label, href] of links) {
+  for (const [text, name, href] of links) {
     if (!href) continue;
-    const a = el("a", "", label);
+    const a = label(el("a"), name, text);
     a.href = href;
     a.target = "_blank";
     a.rel = "noopener noreferrer";
     actions.append(a);
   }
-  const close = el("button", "", "Close");
+  const close = label(el("button"), "close", "Close");
   close.type = "button";
   close.addEventListener("click", () => dialog.close());
   actions.append(close);

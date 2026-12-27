@@ -53,7 +53,7 @@ function backend(b, meta) {
   if (text) section.append(el("p", "", text.replace(/\.?$/, ".").replace("..", ".")));
 
   if (b.id === "google" && b.enabled && b.can_sign_in) {
-    const link = section.appendChild(el("a", "button", failed ? "Sign in with Google" : "Sign in with a different login"));
+    const link = section.appendChild(label(el("a", "button"), "login", failed ? "Sign in with Google" : "Sign in with a different login"));
     link.href = "/auth/google/login";
   }
   const details = section.appendChild(el("details"));
@@ -67,7 +67,8 @@ async function load() {
     const [settings, meta] = await Promise.all([get("/settings.json"), get("/meta")]);
     const general = el("section", "setting");
     general.append(el("h2", "", "General"), el("p", "", `Calendars are updated every ${settings.refresh_minutes} minutes.`), table(settings.general));
-    $("settings").replaceChildren(...settings.backends.map((b) => backend(b, meta[b.id])), general);
+    $("settings").replaceChildren(...settings.backends.map((b) => backend(b, meta[b.id])));
+    $("general").replaceChildren(general);
   } catch (error) {
     console.error(error);
     $("settings").replaceChildren(el("p", "", "jcalapi does not answer. Reload the page to try again."));

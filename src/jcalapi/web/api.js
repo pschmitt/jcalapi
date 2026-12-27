@@ -1,13 +1,14 @@
 "use strict";
 
 const EXAMPLES = [
-  { title: "What is on today", text: "Events that have not ended yet.", path: "/today" },
-  { title: "What is happening right now", path: "/now" },
+  { title: "What is on today", text: "Events of today that have not ended yet.", path: "/today" },
+  { title: "What is happening right now", text: "Events that have started and not ended yet.", path: "/now" },
   { title: "Another day", text: "Use tomorrow, yesterday, monday or a number of days such as +3 or -1.", path: "/agenda/+3" },
   { title: "Leave calendars out", text: "Works with today, tomorrow, now and agenda. Repeat it for more calendars.", path: "/today", ignore: true },
   { title: "Everything that is loaded", text: "Add /google, /exchange or /confluence to get only that one.", path: "/events" },
-  { title: "When each calendar was updated", path: "/meta" },
+  { title: "When each calendar was updated", text: "Also says how many events each one has.", path: "/meta" },
   { title: "Update all calendars now", text: "This one is a POST request and takes a few seconds.", path: "/reload", method: "POST" },
+  { title: "Today as a plain list", text: "Combine it with jq for scripts and status bars.", path: "/today", pipe: ` | jq -r 'sort_by(.start)[] | "\\(.start[11:16]) \\(.summary)"'`, list: true },
 ];
 
 function command(example, path) {
@@ -15,45 +16,81 @@ function command(example, path) {
 }
 
 function copyButton(text) {
-  const button = el("button", "", "Copy");
+  const button = label(el("button", "copy-button"), "copy", "Copy");
   button.type = "button";
   button.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(text);
-      button.textContent = "Copied";
+      label(button, "done", "Copied");
     } catch {
-      button.textContent = "Select and copy";
+      label(button, "close", "Select and copy");
     }
-    setTimeout(() => (button.textContent = "Copy"), 2000);
+    setTimeout(() => label(button, "copy", "Copy"), 2000);
   });
   return button;
 }
 
-function snippet(text) {
-  const row = el("div", "snippet");
-  row.append(el("pre", "", text), copyButton(text));
-  return row;
+const MAX_EVENTS = 10;
+const wide = matchMedia("(min-width: 75rem)");
+let answered = null; // the section whose answer is shown
+
+// Next to the commands if there is room, otherwise below the one that ran
+function placeAnswer() {
+  if (wide.matches || !answered) $("side").append($("answer"));
+  else answered.append($("answer"));
+  $("side").hidden = !wide.matches;
 }
 
-function shorten(data) {
-  const text = Array.isArray(data) ? JSON.stringify(data.slice(0, 2), null, 2) : JSON.stringify(data, null, 2);
-  return text.length > 4000 ? `${text.slice(0, 4000)}\n…` : text;
+function colored(json) {
+  const pre = el("pre", "json");
+  const token = /("(?:\\.|[^"\\])*")(\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
+  let end = 0;
+  for (const match of json.matchAll(token)) {
+    pre.append(json.slice(end, match.index));
+    const [text, string, colon] = match;
+    const kind = colon ? "key" : string ? "string" : text === "null" ? "null" : "number";
+    pre.append(el("span", kind, string || text), colon || "");
+    end = match.index + text.length;
+  }
+  pre.append(json.slice(end));
+  return pre;
 }
 
-function tryButton(path, output) {
-  const button = el("button", "", "Try it");
+function summary(data) {
+  if (!Array.isArray(data)) return "";
+  const count = `${data.length} ${data.length === 1 ? "event" : "events"}`;
+  return data.length > MAX_EVENTS ? `${count}, showing the first ${MAX_EVENTS}.` : `${count}.`;
+}
+
+function jsonAnswer(data) {
+  const shown = Array.isArray(data) ? data.slice(0, MAX_EVENTS) : data;
+  return colored(JSON.stringify(shown, null, 2));
+}
+
+function listAnswer(data) {
+  const lines = [...data].sort((a, b) => (a.start < b.start ? -1 : 1)).map((e) => `${e.start.slice(11, 16)} ${e.summary}`);
+  return el("pre", "", lines.join("\n") || "(no output)");
+}
+
+function tryButton(example, path, section) {
+  const button = label(el("button"), "play", "Try it");
   button.type = "button";
   button.addEventListener("click", async () => {
     button.disabled = true;
-    output.hidden = false;
+    label(button, "spinner", "Try it");
+    let content;
     try {
-      const data = await get(path);
-      const count = Array.isArray(data) ? `${data.length} ${data.length === 1 ? "event" : "events"}${data.length > 2 ? ", showing the first 2" : ""}` : "Answer";
-      output.replaceChildren(el("p", "", count), el("pre", "", shorten(data)));
+      const data = await get(path, example.method);
+      const text = summary(data);
+      content = [...(text ? [el("p", "", text)] : []), example.list ? listAnswer(data) : jsonAnswer(data)];
     } catch (error) {
-      output.replaceChildren(el("p", "", `The request failed (${error.message}).`));
+      content = [el("p", "", `The request failed (${error.message}).`)];
     }
+    answered = section;
+    $("answer").replaceChildren(el("h2", "", example.title), ...content);
+    placeAnswer();
     button.disabled = false;
+    label(button, "play", "Try it");
   });
   return button;
 }
@@ -63,23 +100,18 @@ function draw(calendars) {
   $("examples").replaceChildren(
     ...EXAMPLES.map((example) => {
       const path = example.ignore ? `${example.path}?ignore_calendars=${encodeURIComponent(ignored).replaceAll("'", "%27")}` : example.path;
+      const text = command(example, path) + (example.pipe || "");
       const section = el("section", "setting");
-      section.append(el("h2", "", example.title));
-      if (example.text) section.append(el("p", "", example.text));
-      const row = snippet(command(example, path));
-      section.append(row);
-      if (!example.method) {
-        const output = el("div", "output");
-        output.hidden = true;
-        output.setAttribute("aria-live", "polite");
-        row.append(tryButton(path, output));
-        section.append(output);
-      }
+      const row = el("div", "snippet");
+      row.append(el("pre", "", text), copyButton(text), tryButton(example, path, section));
+      section.append(el("h2", "", example.title), el("p", "", example.text), row);
       return section;
     }),
   );
 }
 
-$("jq").append(snippet(`curl -s '${location.origin}/today' | jq -r 'sort_by(.start)[] | "\\(.start[11:16]) \\(.summary)"'`));
+wide.addEventListener("change", placeAnswer);
+placeAnswer();
 draw([]);
-get("/events").then((events) => draw([...new Set(events.map((e) => e.calendar).filter(Boolean))].sort())).catch(console.error);
+get("/events").then((events) => answered || draw([...new Set(events.map((e) => e.calendar).filter(Boolean))].sort())).catch(console.error);
+label($("reference"), "open", "Open the reference");

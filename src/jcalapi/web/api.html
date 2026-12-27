@@ -13,8 +13,8 @@
   <body class="text">
     <nav class="site" aria-label="Pages">
       <a href="/">Calendar</a>
-      <a href="/settings">Settings</a>
-      <a href="/api" aria-current="page">API</a>
+      <a href="/settings/">Settings</a>
+      <a href="/api/" aria-current="page">API</a>
     </nav>
     <header>
       <div>
@@ -22,17 +22,21 @@
         <p>Every address answers with JSON and needs no login. Copy a command into your terminal, or try it here.</p>
       </div>
     </header>
-    <main>
-      <div id="examples"></div>
-      <section class="setting" id="jq">
-        <h2>Today as a plain list</h2>
-        <p>Combine it with jq for scripts and status bars.</p>
-      </section>
-      <section class="setting">
-        <h2>All addresses and fields</h2>
-        <p>The full reference is generated from the code.</p>
-        <a class="button" href="/docs">Open the reference</a>
-      </section>
+    <main class="columns">
+      <div class="panel">
+        <div id="examples"></div>
+        <section class="setting">
+          <h2>All addresses and fields</h2>
+          <p>The full reference is generated from the code.</p>
+          <a class="button" id="reference" href="/docs">Open the reference</a>
+        </section>
+      </div>
+      <aside id="side">
+        <div id="answer" class="panel setting" aria-live="polite">
+          <h2>Answer</h2>
+          <p>Choose "Try it" next to a command to see its live answer here.</p>
+        </div>
+      </aside>
     </main>
   </body>
 </html>

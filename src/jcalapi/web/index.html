@@ -13,8 +13,8 @@
   <body>
     <nav class="site" aria-label="Pages">
       <a href="/" aria-current="page">Calendar</a>
-      <a href="/settings">Settings</a>
-      <a href="/api">API</a>
+      <a href="/settings/">Settings</a>
+      <a href="/api/">API</a>
     </nav>
     <header>
       <div>
@@ -25,7 +25,10 @@
         <button id="prev" type="button" aria-label="Previous week">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
         </button>
-        <button id="today" type="button">This week</button>
+        <button id="today" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5v4M15.5 3.5v4" /></svg>
+          This week
+        </button>
         <button id="following" type="button" aria-label="Next week">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
         </button>
