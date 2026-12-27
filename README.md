@@ -1,175 +1,78 @@
-# 📅 jcalapi
+<p align="center">
+  <img src="assets/logo.svg" width="128" height="128" alt="jcalapi logo: a calendar page with the letter j">
+</p>
 
-[![circus](https://build.brkn.lol/badge/jcalapi.svg)](https://build.brkn.lol/badge/jcalapi)
+<h1 align="center">jcalapi</h1>
 
-jcalapi is a local calendar cache and JSON API that interacts with Exchange and 
-Confluence calendars. It fetches events and returns them in a JSON format, 
-making it easy to integrate calendar data into other systems.
+<p align="center">
+  <a href="https://build.brkn.lol/badge/jcalapi"><img src="https://build.brkn.lol/badge/jcalapi.svg" alt="circus"></a>
+</p>
 
-## 🚀 Getting Started
+<p align="center">
+  A local calendar cache with a JSON API, for Google Calendar, Exchange and
+  Confluence.
+</p>
 
-### 📋 Prerequisites
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/calendar-dark.png">
+  <img src="docs/screenshots/calendar-light.png" alt="Week view with events from several calendars">
+</picture>
 
-- Python
-- [uv](https://github.com/astral-sh/uv) (or Nix with flakes)
+## Features
 
-### 🔑 Setting Up Credentials
+- **Three calendar sources**: Google Calendar, Exchange and Confluence team
+  calendars, merged into one list of events. See
+  [`docs/configuration.md`](docs/configuration.md).
+- **JSON API**: today, right now, tomorrow or any other day, for status bars,
+  scripts and dashboards. See [`docs/api.md`](docs/api.md).
+- **Local cache**: events are fetched every 5 minutes, and requests are
+  answered from the cache instead of the calendar server.
+- **Meeting links**: Zoom and Teams links are picked out of the location and
+  description into `conference_url`.
+- **Web page**: a read-only week view, a settings overview and ready-made API
+  commands. See [`docs/web.md`](docs/web.md).
+- **Google sign-in in the browser**, or an existing Google login from a file.
+  See [`docs/google.md`](docs/google.md).
 
-To use jcalapi, you'll need to provide credentials for accessing your Exchange 
-or Confluence calendars. These credentials should be stored in a secure 
-location, and you should ensure that they are not exposed in your code or 
-version control system.
+## Install
 
-For Exchange, you'll need your username and password. 
-For Confluence, you'll need your API token.
-
-See [.envrc-sample](./.envrc-sample) for an example.
-
-### 💾 Installation
-
-```shell
-# pip
-pip install --user jcalapi
-
-# pipx
-pipx install jcalapi
+```sh
+nix profile install github:pschmitt/jcalapi
 ```
 
-### 🏃 Usage
+For pip, the container image and the Home Manager module, see
+[`docs/install.md`](docs/install.md).
 
-You can run the application directly using Python:
+## Quick start
 
-```shell
-python -m jcalapi
+```sh
+export GOOGLE_CREDENTIALS=~/.config/jcalapi/google-credentials.json
+jcalapi                                        # listens on 127.0.0.1:7042
+
+curl -s http://localhost:7042/today            # the rest of today, as JSON
+curl -s http://localhost:7042/now              # what is happening right now
+curl -s http://localhost:7042/agenda/+3        # three days from now
+curl -s -X POST http://localhost:7042/reload   # fetch the calendars again
 ```
 
-### 🐳 Blablabla, Docker?
+Open <http://localhost:7042/> for the week view. If a calendar is missing,
+<http://localhost:7042/settings/> names the settings it still needs.
 
-```shell
-docker run -it --rm -p 127.0.0.1:7042:7042 \
-  -e ONFLUENCE_URL=https://confluence.example.com \
-  -e CONFLUENCE_USERNAME=john.doe \
-  -e CONFLUENCE_PASSWORD=XXX \
-  -e EXCHANGE_USERNAME=john.doe@example.com \
-  -e EXCHANGE_PASSWORD=XXX \
-  -e GOOGLE_CREDENTIALS=/config/xxx.apps.googleusercontent.com.json \
-  -e GOOGLE_CALENDAR_REGEX='^Work '
-  ghcr.io/pschmitt/jcalapi
-```
+> [!WARNING]
+> jcalapi has no login of its own. Everybody who can reach its port can read
+> your calendars, so do not expose it to a network you do not trust.
 
-### Google Calendar
+## Documentation
 
-`GOOGLE_CREDENTIALS` is one of:
+| Topic | |
+|---|---|
+| [Installation](docs/install.md) | Nix, Home Manager, pip and the container image |
+| [Configuration](docs/configuration.md) | Every environment variable |
+| [Google Calendar](docs/google.md) | Credentials files and the sign-in |
+| [API](docs/api.md) | Endpoints, event format and examples |
+| [Web page](docs/web.md) | Week view, settings and API pages |
+| [Development](docs/development.md) | Setup, tests and formatting |
 
-- an OAuth client file of the type "Desktop app". Open
-  <http://localhost:7042/> and choose "Sign in with Google" once.
-- an `authorized_user` file (`type`, `client_id`, `client_secret`,
-  `refresh_token`), which needs no sign-in. Set `GOOGLE_CLIENT_FILE` to an OAuth
-  client file if you also want the sign-in button as a fallback.
+## License
 
-The sign-in is stored as `google-token.json` next to `GOOGLE_CREDENTIALS`
-(`GOOGLE_TOKEN_FILE` overrides the path). Behind a reverse proxy, set
-`GOOGLE_REDIRECT_URL` to the public address of `/auth/google/callback`.
-
-## 🗓️ Web page
-
-<http://localhost:7042/> shows your week from all calendars, read-only.
-`/settings` lists which calendars are on and what is missing for the others, and
-`/api` has commands to get started with the API. jcalapi has no login of its
-own: do not expose it to a network you do not trust.
-
-## 📚 API Usage
-
-The API provides endpoints for fetching calendar events. Here's an example of how to use it:
-
-```shell
-curl http://localhost:7042/today
-```
-
-This will return a JSON response with the events data:
-
-```json
-[
-  {
-    "uid": "event1",
-    "backend": "exchange",
-    "calendar": "calendar1",
-    "organizer": "organizer1",
-    "attendees": {
-      "name": "hisname",
-      "email": "his@email.com",
-      "optional": false,
-      "response": "Accept"
-    },
-    "summary": "event1 summary",
-    "description": "event1 description",
-    "body": "event1 body",
-    "location": "event1 location",
-    "start": "2023-06-06T00:00:00",
-    "end": "2023-06-06T01:00:00",
-    "whole_day": false,
-    "is_recurring": false,
-    "categories": [
-      "Cat1",
-      "Cat2"
-    ],
-    "status": "confirmed",
-    "extra": {
-      "conference_type": "Teams",
-      "meeting_workspace_url": "https://teams.microsoft.com/l/meetup-join/...",
-      "net_show_url": "https://teams.microsoft.com/l/meetup-join/..."
-    },
-    "conference_url": "https://teams.microsoft.com/l/meetup-join/..."
-  },
-  ...
-]
-```
-
-To fetch events for tomorrow, you can use the `/tomorrow` endpoint:
-
-```shell
-curl http://localhost:7042/tomorrow
-```
-
-This will return a JSON response with the events data for tomorrow.
-
-The `/meta` endpoint provides metadata about the backends (Confluence/Exchange):
-
-```shell
-curl http://localhost:7042/meta
-```
-
-The `/reload` endpoint allows you to reload the calendar data:
-
-```shell
-curl -X POST http://localhost:7042/reload
-```
-
-## 🤝 Contributing
-
-Contributions are welcome! Please feel free to submit a pull request.
-
-### 🧑‍💻 Development setup
-
-1. Clone the repository
-```shell
-git clone https://github.com/pschmitt/jcalapi.git
-```
-
-2. Navigate into the cloned repository
-```shell
-cd jcalapi
-```
-
-3. Setup the environment
-```shell
-uv sync --group dev  # with Nix devshell, dev tools are already available
-```
-
-Alternatives:
-
-- Use [Nix flakes](https://nixos.wiki/wiki/Flakes): `nix develop` drops you into a shell with dev tools and [uv](https://github.com/astral-sh/uv); run `uv sync --group dev` to install deps locally and `uv run python -m jcalapi`
-
-## 📄 License
-
-This project is licensed under the [GNU General Public License v3.0](LICENSE).
+[GPL-3.0-only](LICENSE)
