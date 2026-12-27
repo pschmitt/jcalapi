@@ -11,9 +11,13 @@ import tzlocal
 import xdg
 from dateutil.parser import parse as dparse
 from diskcache import Cache
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 import jcalapi.utils as utils
+from jcalapi.backend import google_auth
 from jcalapi.backend.confluence import get_confluence_events
 from jcalapi.backend.exchange import get_exchange_events
 from jcalapi.backend.google import get_google_events
@@ -33,9 +37,12 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 
 CALENDAR_DATA = {"confluence": [], "exchange": [], "google": []}
+# When the local copy in CALENDAR_DATA was last updated, per backend
+LOADED_AT = {}
 CACHE = Cache(os.path.join(xdg.xdg_cache_home(), "jcalapi"))
 CACHE_KEY_META_SUFFIX = "-metadata"
 CACHE_EXPIRY = 60 * 10  # 10 minutes
+CACHE_KEY_GOOGLE_STATE = "google-login-state"
 CACHE_RESTORED = ContextVar("CACHE_RESTORED", default=False)
 
 PAST_DAYS_IMPORT = int(os.environ.get("PAST_DAYS_IMPORT", 0))
@@ -55,6 +62,12 @@ END_DATE = datetime.datetime.now(tz=tzlocal.get_localzone()).replace(
 ) + datetime.timedelta(days=FUTURE_DAYS_IMPORT)
 
 LOGGER = logging.getLogger(__name__)
+
+WEB_DIR = os.path.join(os.path.dirname(__file__), "web")
+OAUTH_COOKIE = "jcalapi_oauth_state"
+OAUTH_EXPIRY = 60 * 10  # 10 minutes
+
+app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
 
 
 def events_merged(ignore_calendars: Optional[List[str]] = None):
@@ -77,7 +90,31 @@ def cache_events(key):
         "entries": len(CALENDAR_DATA[key]),
     }
     res_meta = CACHE.set(f"{key}{CACHE_KEY_META_SUFFIX}", meta)
+    LOADED_AT[key] = meta["last-update"]
     return res_data, res_meta
+
+
+def sync_from_cache():
+    """Pick up events that another worker process has fetched since."""
+    for key in CALENDAR_DATA:
+        meta = CACHE.get(f"{key}{CACHE_KEY_META_SUFFIX}")
+        if not meta or meta["last-update"] <= LOADED_AT.get(
+            key, datetime.datetime.min
+        ):
+            continue
+        cached_data = CACHE.get(key)
+        if cached_data is not None:
+            CALENDAR_DATA[key] = cached_data
+            LOADED_AT[key] = meta["last-update"]
+
+
+async def isolated(backend, request):
+    """Await a backend's reload; its failure must not stop the others."""
+    try:
+        return await request
+    except Exception as e:
+        LOGGER.error(f"Reloading {backend} failed: {type(e).__name__}: {e}")
+        return {"events": None, "error": type(e).__name__}
 
 
 async def cache_restore():
@@ -92,11 +129,11 @@ async def cache_restore():
         else:
             LOGGER.warning(f"Cache for {key} is empty. Requesting refresh")
             if key == "exchange":
-                await reload_exchange()
+                await isolated(key, reload_exchange())
             elif key == "confluence":
-                await reload_confluence()
+                await isolated(key, reload_confluence())
             elif key == "google":
-                await reload_google()
+                await isolated(key, reload_google())
 
     LOGGER.info("Cached values have been restored")
     CACHE_RESTORED.set(True)
@@ -128,20 +165,29 @@ async def reload(
 ):
     if exchange_shared_inboxes is None:
         exchange_shared_inboxes = []
-    res_google = await reload_google(
-        credentials=google_credentials,
-        calendar_regex=google_calendar_regex,
+    res_google = await isolated(
+        "google",
+        reload_google(
+            credentials=google_credentials,
+            calendar_regex=google_calendar_regex,
+        ),
     )
-    res_confluence = await reload_confluence(
-        url=confluence_url,
-        username=confluence_username,
-        password=confluence_password,
+    res_confluence = await isolated(
+        "confluence",
+        reload_confluence(
+            url=confluence_url,
+            username=confluence_username,
+            password=confluence_password,
+        ),
     )
-    res_exchange = await reload_exchange(
-        username=exchange_username,
-        password=exchange_password,
-        email=exchange_email,
-        shared_inboxes=exchange_shared_inboxes,
+    res_exchange = await isolated(
+        "exchange",
+        reload_exchange(
+            username=exchange_username,
+            password=exchange_password,
+            email=exchange_email,
+            shared_inboxes=exchange_shared_inboxes,
+        ),
     )
     return {
         "exchange": res_exchange,
@@ -303,15 +349,108 @@ async def reload_google(
     LOGGER.info("Fetching calendar events from google")
     if START_DATE is not None or END_DATE is not None:
         LOGGER.info(f"Collecting events - Start={START_DATE}, End={END_DATE}")
-    CALENDAR_DATA[backend] = await get_google_events(
-        credentials=google_credentials,
-        calendar_regex=google_calendar_regex,
-        start=START_DATE,
-        end=END_DATE,
-    )
+    try:
+        CALENDAR_DATA[backend] = await get_google_events(
+            credentials=google_credentials,
+            calendar_regex=google_calendar_regex,
+            start=START_DATE,
+            end=END_DATE,
+        )
+    except google_auth.SignInRequired:
+        CACHE.set(CACHE_KEY_GOOGLE_STATE, "sign_in_required")
+        raise
+    except Exception:
+        CACHE.set(CACHE_KEY_GOOGLE_STATE, "error")
+        raise
+    CACHE.set(CACHE_KEY_GOOGLE_STATE, "ok")
     cache_events(backend)
 
     return {"events": len(CALENDAR_DATA.get(backend, []))}
+
+
+@app.get("/", include_in_schema=False)
+async def web_page():
+    return FileResponse(
+        os.path.join(WEB_DIR, "index.html"),
+        headers={
+            "Content-Security-Policy": (
+                "default-src 'none'; script-src 'self'; style-src 'self'; "
+                "img-src 'self'; connect-src 'self'; base-uri 'none'; "
+                "form-action 'none'; frame-ancestors 'none'"
+            ),
+            "Referrer-Policy": "no-referrer",
+        },
+    )
+
+
+@app.get("/auth/google/status")
+async def google_status():
+    if not os.environ.get("GOOGLE_CREDENTIALS"):
+        return {"state": "not_configured", "can_sign_in": False}
+    return {
+        "state": CACHE.get(CACHE_KEY_GOOGLE_STATE, "unknown"),
+        "can_sign_in": google_auth.client_config() is not None,
+    }
+
+
+@app.get("/auth/google/login", include_in_schema=False)
+async def google_login(request: Request):
+    if (
+        not os.environ.get("GOOGLE_CREDENTIALS")
+        or google_auth.client_config() is None
+    ):
+        raise HTTPException(
+            status_code=404, detail="No Google OAuth client is configured"
+        )
+    redirect_uri = os.environ.get("GOOGLE_REDIRECT_URL") or str(
+        request.url_for("google_callback")
+    )
+    url, state, verifier = google_auth.start_flow(redirect_uri)
+    # The callback may reach another worker process
+    CACHE.set(
+        f"google-oauth-{state}", (redirect_uri, verifier), expire=OAUTH_EXPIRY
+    )
+    response = RedirectResponse(url, status_code=303)
+    response.set_cookie(
+        OAUTH_COOKIE,
+        state,
+        max_age=OAUTH_EXPIRY,
+        httponly=True,
+        samesite="lax",
+    )
+    return response
+
+
+@app.get("/auth/google/callback", include_in_schema=False)
+async def google_callback(
+    request: Request,
+    state: str = "",
+    code: Optional[str] = None,
+    error: Optional[str] = None,
+):
+    pending = None
+    if state and request.cookies.get(OAUTH_COOKIE) == state:
+        pending = CACHE.pop(f"google-oauth-{state}")
+    if not pending:
+        raise HTTPException(
+            status_code=400, detail="This sign-in has expired, start again"
+        )
+
+    if error or not code:
+        result = "denied" if error == "access_denied" else "failed"
+    else:
+        try:
+            await run_in_threadpool(google_auth.finish_flow, code, *pending)
+            result = "ok"
+        except Exception as e:
+            LOGGER.error(f"Google sign-in failed: {type(e).__name__}")
+            result = "failed"
+    if result == "ok":
+        await isolated("google", reload_google())
+
+    response = RedirectResponse(f"/?google={result}", status_code=303)
+    response.delete_cookie(OAUTH_COOKIE)
+    return response
 
 
 @app.get("/events")
@@ -325,6 +464,7 @@ async def events(
             status_code=404, detail=f"Unknown backend: {backend}"
         )
 
+    sync_from_cache()
     res = (
         CALENDAR_DATA.get(backend, [])
         if (backend and backend != "all")
@@ -428,6 +568,7 @@ async def get_events_at_date(
 
     LOGGER.info(f"Grabbing agenda for {target_date}")
 
+    sync_from_cache()
     agenda = []
 
     for ev in events_merged(ignore_calendars):

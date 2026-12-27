@@ -10,8 +10,8 @@ from functools import partial
 
 import tzlocal
 from gcsa.google_calendar import GoogleCalendar
-from google.oauth2.credentials import Credentials
 
+from jcalapi.backend.google_auth import load_credentials
 from jcalapi.events import guess_conference_location
 
 LOGGER = logging.getLogger(__name__)
@@ -40,23 +40,6 @@ def parse_args():
     return parser.parse_args()
 
 
-def open_calendar(credentials):
-    """Open Google Calendar with the given credentials file.
-
-    An authorized_user file already holds a refresh token and needs no
-    browser. An OAuth client file starts the interactive sign-in once.
-    """
-    with open(credentials, encoding="utf-8") as f:
-        info = json.load(f)
-
-    if info.get("type") == "authorized_user":
-        return GoogleCalendar(
-            credentials=Credentials.from_authorized_user_info(info)
-        )
-
-    return GoogleCalendar(credentials_path=credentials, read_only=True)
-
-
 async def get_google_events(
     credentials,
     calendar_regex="",
@@ -81,7 +64,7 @@ def sync_get_google_events(
     start=None,
     end=None,
 ):
-    gcal = open_calendar(credentials)
+    gcal = GoogleCalendar(credentials=load_credentials(credentials))
     pattern = calendar_regex or ""
     calendars = (
         [

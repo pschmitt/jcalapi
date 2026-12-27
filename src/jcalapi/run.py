@@ -51,7 +51,12 @@ def setup_logging():
         logging.getLogger(name).propagate = True
 
     # configure loguru
-    logger.configure(handlers=[{"sink": sys.stdout, "serialize": JSON_LOGS}])
+    # diagnose would print variables, such as credentials, in tracebacks
+    logger.configure(
+        handlers=[
+            {"sink": sys.stdout, "serialize": JSON_LOGS, "diagnose": False}
+        ]
+    )
 
 
 def main():

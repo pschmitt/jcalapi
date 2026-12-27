@@ -57,9 +57,24 @@ docker run -it --rm -p 127.0.0.1:7042:7042 \
   ghcr.io/pschmitt/jcalapi
 ```
 
-`GOOGLE_CREDENTIALS` is either an OAuth client file, which opens a browser for a
-one-time sign-in, or an `authorized_user` file (`type`, `client_id`,
-`client_secret`, `refresh_token`), which needs no browser.
+### Google Calendar
+
+`GOOGLE_CREDENTIALS` is one of:
+
+- an OAuth client file of the type "Desktop app". Open
+  <http://localhost:7042/> and choose "Sign in with Google" once.
+- an `authorized_user` file (`type`, `client_id`, `client_secret`,
+  `refresh_token`), which needs no sign-in. Set `GOOGLE_CLIENT_FILE` to an OAuth
+  client file if you also want the sign-in button as a fallback.
+
+The sign-in is stored as `google-token.json` next to `GOOGLE_CREDENTIALS`
+(`GOOGLE_TOKEN_FILE` overrides the path). Behind a reverse proxy, set
+`GOOGLE_REDIRECT_URL` to the public address of `/auth/google/callback`.
+
+## 🗓️ Web page
+
+<http://localhost:7042/> shows your week from all calendars, read-only. jcalapi
+has no login of its own: do not expose it to a network you do not trust.
 
 ## 📚 API Usage
 

@@ -1,0 +1,207 @@
+:root {
+  --paper: #e9efee;
+  --sheet: #fbfdfc;
+  --ink: #14302f;
+  --soft: #55706e;
+  --line: #cfdbd9;
+  --accent: #11666a;
+  --now: #d2452b;
+  --hour: 3rem;
+  --tint: 16%;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #10211f;
+    --sheet: #172c2a;
+    --ink: #e2eeec;
+    --soft: #9bb5b2;
+    --line: #2b4542;
+    --accent: #7cc9c6;
+    --now: #ff8a6b;
+    --tint: 30%;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0 auto;
+  max-width: 100rem;
+  padding: 1.25rem clamp(0.75rem, 2.5vw, 2rem);
+  background: var(--paper);
+  color: var(--ink);
+  font: 1rem/1.45 "Fira Sans", Cantarell, "Noto Sans", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+h1 { margin: 0; font-size: 1.9rem; line-height: 1.15; font-weight: 600; }
+#next { margin: 0.2rem 0 0; color: var(--soft); min-height: 1.45em; }
+nav { display: flex; gap: 0.35rem; }
+button, #google-login, .actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 2.5rem;
+  min-width: 2.5rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--sheet);
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:hover, .actions a:hover { border-color: var(--accent); }
+nav button svg {
+  width: 1.2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+nav button[aria-label] { padding: 0; }
+#google {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border-left: 0.3rem solid var(--now);
+  background: var(--sheet);
+}
+#google p { margin: 0; max-width: 70ch; }
+#google-login { background: #fff; color: #1f1f1f; border-color: #747775; font-weight: 500; }
+#google-login svg { width: 1.15rem; }
+#calendars { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.9rem; }
+#calendars button { min-height: 2rem; padding: 0 0.7rem; font-size: 0.875rem; }
+#calendars button::before {
+  content: "";
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  border: 2px solid var(--cal);
+  background: var(--cal);
+}
+#calendars button[aria-pressed="false"] { color: var(--soft); background: none; }
+#calendars button[aria-pressed="false"]::before { background: none; }
+#week {
+  display: grid;
+  grid-template-columns: 3.25rem repeat(var(--days, 7), minmax(0, 1fr));
+  background: var(--sheet);
+  border-radius: 0.6rem;
+  overflow: hidden;
+}
+.day-name { padding: 0.6rem 0.6rem 0.3rem; border-left: 1px solid var(--line); }
+.day-name b { font-size: 1.25rem; font-weight: 600; }
+.day-name.is-today { color: var(--now); }
+.all-day {
+  border-left: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 0 0.25rem 0.35rem;
+  min-width: 0;
+}
+.corner { border-bottom: 1px solid var(--line); }
+.hours, .track { position: relative; height: calc(var(--hour) * var(--span)); }
+.hours span {
+  position: absolute;
+  right: 0.5rem;
+  translate: 0 -50%;
+  white-space: nowrap;
+  color: var(--soft);
+  font-size: 0.8rem;
+}
+.track {
+  border-left: 1px solid var(--line);
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(var(--hour) - 1px),
+    var(--line) calc(var(--hour) - 1px) var(--hour)
+  );
+}
+.event {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.15rem 0.4rem;
+  overflow: hidden;
+  text-align: left;
+  font-size: 0.85rem;
+  line-height: 1.25;
+  border: 0;
+  border-left: 0.25rem solid var(--cal);
+  border-radius: 0.2rem;
+  background: color-mix(in srgb, var(--cal) var(--tint), var(--sheet));
+}
+.event span { color: var(--soft); }
+.event b { max-width: 100%; font-weight: 600; overflow-wrap: break-word; hyphens: auto; }
+.event.past { --tint: 9%; }
+.event.past b { color: var(--soft); }
+.event.off b { text-decoration: line-through; }
+.track .event { position: absolute; border-top: 1px solid var(--sheet); }
+.all-day .event { margin-top: 0.2rem; }
+.all-day .event b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.now {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: 2px;
+  background: var(--now);
+  pointer-events: none;
+}
+.now::before {
+  content: "";
+  position: absolute;
+  left: -0.3rem;
+  top: -0.25rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--now);
+}
+.empty { grid-column: 1 / -1; padding: 3rem 1rem; text-align: center; }
+footer { margin-top: 0.75rem; color: var(--soft); font-size: 0.875rem; }
+dialog {
+  width: min(36rem, calc(100vw - 2rem));
+  padding: 1.25rem 1.5rem;
+  border: 0;
+  border-top: 0.4rem solid var(--cal);
+  border-radius: 0.6rem;
+  background: var(--sheet);
+  color: inherit;
+}
+dialog::backdrop { background: rgb(8 26 25 / 0.5); }
+dialog h2 { margin: 0 0 0.75rem; font-size: 1.35rem; line-height: 1.25; overflow-wrap: anywhere; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0; }
+dt { color: var(--soft); }
+dd { margin: 0; overflow-wrap: anywhere; }
+.description { max-height: 40vh; overflow: auto; white-space: pre-line; overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+
+/* Phones get a list of the days instead of the grid */
+@media (max-width: 47rem) {
+  #week { display: block; padding-bottom: 0.5rem; }
+  .corner, .hours, .now { display: none; }
+  .day-name { border: 0; padding: 0.9rem 0.75rem 0.1rem; }
+  .all-day, .track { border: 0; height: auto; background: none; padding: 0 0.75rem; }
+  .track .event { position: static; width: 100% !important; height: auto !important; margin-top: 0.3rem; padding: 0.4rem 0.6rem; }
+  .all-day .event { padding: 0.4rem 0.6rem; }
+  .is-empty { display: none; }
+}

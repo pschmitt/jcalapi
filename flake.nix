@@ -52,6 +52,7 @@
             exchangelib
             fastapi
             gcsa
+            pyPkgs."google-auth-oauthlib"
             httpx
             icalendar
             loguru
@@ -62,6 +63,7 @@
             uvicorn
             xdg
           ];
+          nativeCheckInputs = [ pyPkgs.pytestCheckHook ];
           pythonImportsCheck = [ "jcalapi" ];
         };
       in

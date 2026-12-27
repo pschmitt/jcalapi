@@ -68,6 +68,9 @@ let
     // (lib.optionalAttrs (cfg.google.credentialsFile != null) {
       GOOGLE_CREDENTIALS = credTarget;
     })
+    // (lib.optionalAttrs (cfg.google.clientFile != null) {
+      GOOGLE_CLIENT_FILE = toString cfg.google.clientFile;
+    })
     // (lib.optionalAttrs (cfg.google.calendarRegex != null) {
       GOOGLE_CALENDAR_REGEX = cfg.google.calendarRegex;
     })
@@ -110,6 +113,16 @@ in
         type = types.nullOr types.path;
         default = null;
         description = "Path to Google credentials JSON; sets GOOGLE_CREDENTIALS.";
+      };
+
+      clientFile = mkOption {
+        type = types.nullOr types.path;
+        default = null;
+        description = ''
+          OAuth client JSON for "Sign in with Google" on the web page; sets
+          GOOGLE_CLIENT_FILE. Only needed when credentialsFile is not itself
+          an OAuth client file.
+        '';
       };
 
       calendarRegex = mkOption {
