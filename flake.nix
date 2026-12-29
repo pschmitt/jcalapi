@@ -68,6 +68,8 @@
             xdg
           ];
           nativeCheckInputs = [
+            # The bash of the build cannot complete
+            pkgs.bashInteractive
             pkgs.fish
             pkgs.zsh
             pyPkgs.pytestCheckHook
