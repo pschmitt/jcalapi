@@ -66,6 +66,9 @@ class JcalApp(App):
     AUTO_FOCUS = None
     HORIZONTAL_BREAKPOINTS = [(0, "-narrow"), (100, "-wide")]
     CSS = """
+    * { scrollbar-size-vertical: 1; scrollbar-background: $background;
+        scrollbar-background-hover: $background;
+        scrollbar-background-active: $background; }
     #top { height: 1; background: $panel; }
     #day { width: 1fr; padding: 0 1; }
     #next { width: auto; max-width: 60%; padding: 0 1; }
@@ -79,7 +82,7 @@ class JcalApp(App):
     #calendar { width: 3fr; height: 1fr; border: round $primary;
                 background: $background; }
     #head { width: 1fr; }
-    #hours { height: 1fr; scrollbar-size-vertical: 1; }
+    #hours { height: 1fr; }
     #grid { width: 1fr; }
     .hidden { display: none; }
     #search { display: none; }

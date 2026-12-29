@@ -260,6 +260,9 @@ def test_tui(monkeypatch):
             await pilot.pause()
             assert names() == ["standup", "review", "party"]
             assert app.current.raw["uid"] == "standup"
+            for name in ("#events", "#detail", "#hours"):
+                styles = app.query_one(name).styles
+                assert styles.scrollbar_size_vertical == 1
             # The keys work right away, not only after a search
             await pilot.press("w")
             assert (app.view, app.search) == ("week", "")
