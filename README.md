@@ -27,6 +27,8 @@
   scripts and dashboards. See [`docs/api.md`](docs/api.md).
 - **For calendar apps**: iCalendar (`.ics`) feeds for all calendars or a single
   one, and read-only CalDAV. See [API](docs/api.md#calendar-feeds).
+- **`jcal` in the terminal**: today, the week or the next meeting, and a
+  calendar to browse. See [`docs/cli.md`](docs/cli.md).
 - **Local cache**: events are fetched every 5 minutes, and requests are
   answered from the cache instead of the calendar server.
 - **Meeting links**: Zoom and Teams links are picked out of the location and
@@ -59,6 +61,15 @@ curl -s http://localhost:7042/agenda/+3        # three days from now
 curl -s -X POST http://localhost:7042/reload   # fetch the calendars again
 ```
 
+In the terminal:
+
+```sh
+jcal                                           # the rest of today
+jcal week                                      # Monday to Sunday
+jcal join                                      # open the current meeting
+jcal tui                                       # browse the calendar
+```
+
 Open <http://localhost:7042/> for the week view. If a calendar is missing,
 <http://localhost:7042/settings/> names the settings it still needs.
 
@@ -75,6 +86,7 @@ Open <http://localhost:7042/> for the week view. If a calendar is missing,
 | [Configuration](docs/configuration.md) | Every environment variable, with examples, and the password |
 | [Google Calendar](docs/google.md) | Credentials files and the sign-in |
 | [API](docs/api.md) | Endpoints, calendar feeds, CalDAV, event format and examples |
+| [Terminal](docs/cli.md) | The `jcal` command and its calendar view |
 | [Web page](docs/web.md) | Week view, settings and API pages |
 | [Development](docs/development.md) | Setup, tests and formatting |
 

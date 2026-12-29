@@ -24,6 +24,9 @@ in
   inherit (common) options;
 
   config = lib.mkIf cfg.enable {
+    # For the jcal command
+    home.packages = [ cfg.package ];
+
     systemd.user.services.jcalapi = {
       Unit = {
         Description = "jcalapi calendar API (user service)";

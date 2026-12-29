@@ -30,6 +30,7 @@ same options. With `jcalapi.url = "github:pschmitt/jcalapi"` as a flake input:
 }
 ```
 
+- [`jcal`](cli.md) is installed too.
 - `google`, `exchange` and `confluence` have options for the variables in
   [Configuration](configuration.md); `extraEnv` sets any other.
 - `exchange.password` and `confluence.password` end up in the Nix store, where

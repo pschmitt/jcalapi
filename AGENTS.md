@@ -17,6 +17,7 @@ wrong is not finished.
 | [`docs/configuration.md`](docs/configuration.md) | An environment variable: its name, default or effect |
 | [`docs/google.md`](docs/google.md) | Google credentials or the sign-in |
 | [`docs/api.md`](docs/api.md) | An endpoint, a parameter or a field of the answer |
+| [`docs/cli.md`](docs/cli.md) | The `jcal` command: a word, an option or a key |
 | [`docs/web.md`](docs/web.md) | The web pages |
 | [`docs/development.md`](docs/development.md) | Setup, tests or checks |
 
@@ -44,6 +45,11 @@ dark. Use made-up events only, never a real calendar.
   on all pages. `assets/logo.svg` and `src/jcalapi/web/icon.svg` are the same
   file.
 - Before changing GitHub Actions, check whether [pschmitt/ci-workflows](https://github.com/pschmitt/ci-workflows) provides a reusable workflow or action. Preserve current behavior and check coverage, and use `@main` for shared workflow or action references.
+
+- `jcal` (`src/jcalapi/cli.py`, `tui.py`) only talks to the API through
+  `client.py`. It must not import `jcalapi.app`, which opens the cache. Pass
+  event text through `clean()` before printing it: anybody can send an
+  invitation. Take `docs/screenshots/tui.png` with made-up events only.
 
 ## Release
 

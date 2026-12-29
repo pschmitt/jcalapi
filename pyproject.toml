@@ -23,6 +23,8 @@ dependencies = [
   "python-dateutil>=2.8.2,<4.1.0",
   "python-multipart>=0.0.6,<0.0.38",
   "recurring-ical-events>=2.0.2,<4.0.0",
+  "rich>=14,<16",
+  "textual>=8.1,<9",
   "typing-inspect>=0.9.0,<0.10.0",
   "uvicorn[standard]>=0.40,<0.59",
   "xdg>=6.0.0,<7.0.0"
@@ -33,6 +35,7 @@ Homepage = "https://github.com/pschmitt/jcalapi"
 Repository = "https://github.com/pschmitt/jcalapi"
 
 [project.scripts]
+jcal = "jcalapi.cli:main"
 jcalapi = "jcalapi.run:main"
 
 [dependency-groups]

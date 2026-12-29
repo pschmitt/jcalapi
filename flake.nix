@@ -60,12 +60,18 @@
             pyPkgs."python-dateutil"
             pyPkgs."python-multipart"
             pyPkgs."recurring-ical-events"
+            rich
+            textual
             pyPkgs."typing-inspect"
             uvicorn
             xdg
           ];
           nativeCheckInputs = [ pyPkgs.pytestCheckHook ];
-          pythonImportsCheck = [ "jcalapi" ];
+          pythonImportsCheck = [
+            "jcalapi"
+            "jcalapi.tui"
+          ];
+          meta.mainProgram = "jcalapi";
         };
       in
       {
