@@ -209,12 +209,15 @@ def select(
 
     With since, events that had ended by then are left out.
     """
+    # As jcal calendars prints them
+    calendars = [clean(x) for x in calendars]
+    ignore = [clean(x) for x in ignore]
     res = {}
     for event in events:
         if (
             event.on(first, last)
-            and (not calendars or event.raw.get("calendar") in calendars)
-            and event.raw.get("calendar") not in ignore
+            and (not calendars or event.calendar in calendars)
+            and event.calendar not in ignore
             and not (since and event.ended(since))
             and event.matches(search)
         ):

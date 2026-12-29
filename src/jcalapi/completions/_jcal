@@ -1,0 +1,121 @@
+#compdef jcal
+
+# The date a word stands for, as its description
+(( $+functions[_jcal_what] )) ||
+_jcal_what() {
+  local -a days dates commands names
+  local -i noon n
+  local now date name
+
+  zmodload -F zsh/datetime b:strftime p:EPOCHSECONDS
+  strftime -s now '%H %M %S' $EPOCHSECONDS
+  # From noon to noon, so that a clock change does not skip a day
+  noon=$(( EPOCHSECONDS - 10#${now[1,2]} * 3600 - 10#${now[4,5]} * 60 \
+    - 10#${now[7,8]} + 43200 ))
+  names=(monday tuesday wednesday thursday friday saturday sunday)
+
+  for name n in today 0 tomorrow 1 yesterday -1
+  do
+    strftime -s date '%a %d.%m.' $(( noon + n * 86400 ))
+    days+=("$name:$date")
+  done
+  for n in {1..7}
+  do
+    strftime -s name '%u' $(( noon + n * 86400 ))
+    strftime -s date '%d.%m.' $(( noon + n * 86400 ))
+    days+=("$names[name]:next one, $date")
+  done
+  days+=(
+    'week:Monday to Sunday'
+    'next-week:the week after'
+  )
+
+  # Only when asked for, there are many
+  if [[ $PREFIX == [+0-9]* ]]
+  then
+    for n in {1..30}
+    do
+      strftime -s date '%a %d.%m.' $(( noon + n * 86400 ))
+      if [[ $PREFIX == +* ]]
+      then
+        dates+=("+$n:$date")
+      else
+        strftime -s name '%Y-%m-%d' $(( noon + n * 86400 ))
+        dates+=("$name:$date")
+      fi
+    done
+    _describe -V -t dates date dates
+    return
+  fi
+
+  commands=(
+    'now:what is happening right now'
+    'next:the next event'
+    'join:open the current meeting, or one about to start'
+    'tui:browse the calendar'
+    'calendars:the calendars that have events'
+    'meta:last update and number of events'
+    'reload:fetch the calendars again'
+  )
+  _alternative \
+    'commands:command:{ _describe -V -t commands command commands }' \
+    'days:day:{ _describe -V -t days day days }'
+}
+
+(( $+functions[_jcal_backends] )) ||
+_jcal_backends() {
+  if [[ $line[1] != (reload|fetch) ]]
+  then
+    _message 'no more arguments'
+    return 1
+  fi
+  local -a backends=(google exchange confluence)
+  _describe -t backends backend backends
+}
+
+(( $+functions[_jcal_calendars] )) ||
+_jcal_calendars() {
+  local url=${(Q)${opt_args[-u]:-$opt_args[--url]}} entry
+  local -a found calendars
+
+  found=(${(f)"$(_call_program calendars \
+    jcal calendars ${url:+--url=${(q)url}} 2>/dev/null)"})
+  for entry in $found
+  do
+    # backend, tab, name
+    calendars+=("${${entry#*$'\t'}//:/\\:}:${entry%%$'\t'*}")
+  done
+  if (( ! $#calendars ))
+  then
+    _message 'calendar (jcalapi does not answer)'
+    return 1
+  fi
+  _describe -t calendars calendar calendars
+}
+
+_jcal() {
+  local curcontext=$curcontext state state_descr
+  local -a line
+  local -A opt_args
+  local output='-j --json -r --raw -W --wide'
+
+  _arguments -s -S \
+    '(- *)'{-h,--help}'[show the help]' \
+    '(- *)'{-V,--version}'[show the version]' \
+    '(- *)--completions=[print the completions for a shell]:shell:(bash fish zsh)' \
+    "($output)"{-j,--json}'[print short JSON]' \
+    "($output)"{-r,--raw}'[print the JSON of the API]' \
+    "($output)"{-W,--wide}'[also show calendar, organizer and description]' \
+    '(-a --all)'{-a,--all}'[include events that have ended]' \
+    '(-n --days)'{-n+,--days=}'[show several days]:number of days:(2 3 5 7 14 30)' \
+    '*'{-c+,--calendar=}'[only this calendar]:calendar:_jcal_calendars' \
+    '*'{-i+,--ignore=}'[leave this calendar out]:calendar:_jcal_calendars' \
+    '(-s --search)'{-s+,--search=}'[only matching events]:text: ' \
+    '(-p --print)'{-p,--print}'[join\: print the link instead of opening it]' \
+    '--view=[tui\: the view to start with]:view:(agenda day week month)' \
+    '(-u --url)'{-u+,--url=}'[address of jcalapi]:address:_urls' \
+    '1: :_jcal_what' \
+    '2: :_jcal_backends'
+}
+
+_jcal "$@"

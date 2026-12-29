@@ -7,6 +7,7 @@ import os
 import sys
 import webbrowser
 from importlib.metadata import version
+from importlib.resources import files
 
 from rich import box
 from rich.console import Console
@@ -51,6 +52,7 @@ environment:
   JCAL_URL              address of jcalapi, default http://localhost:7042
   JCALAPI_SECRET        password of jcalapi, if it has one
 """
+COMPLETIONS = {"bash": "jcal.bash", "fish": "jcal.fish", "zsh": "_jcal"}
 COMMANDS = {
     "now": "now",
     "next": "next",
@@ -65,7 +67,14 @@ COMMANDS = {
 }
 
 
-def parse_args(argv=None):
+class PrintCompletions(argparse.Action):
+    def __call__(self, parser, namespace, shell, option_string=None):
+        path = files("jcalapi") / "completions" / COMPLETIONS[shell]
+        print(path.read_text(encoding="utf-8"), end="")
+        parser.exit()
+
+
+def build_parser():
     parser = argparse.ArgumentParser(
         prog="jcal",
         description="Show the calendar of a running jcalapi.",
@@ -126,6 +135,12 @@ def parse_args(argv=None):
         help="join: print the link instead of opening it",
     )
     parser.add_argument(
+        "--view",
+        choices=("agenda", "day", "week", "month"),
+        default="agenda",
+        help="tui: the view to start with",
+    )
+    parser.add_argument(
         "-u",
         "--url",
         default=os.environ.get("JCAL_URL") or DEFAULT_URL,
@@ -137,6 +152,17 @@ def parse_args(argv=None):
         action="version",
         version=f"jcal {version('jcalapi')}",
     )
+    parser.add_argument(
+        "--completions",
+        action=PrintCompletions,
+        choices=sorted(COMPLETIONS),
+        help="print the completions for a shell",
+    )
+    return parser
+
+
+def parse_args(argv=None):
+    parser = build_parser()
     args = parser.parse_args(argv)
     args.command = COMMANDS.get(args.what.lower())
     if args.backend and args.command != "reload":
@@ -374,7 +400,9 @@ def run(args, client, console):
         # Slow to load, and not needed for anything else
         from jcalapi.tui import JcalApp
 
-        JcalApp(client, args.calendar, args.ignore, args.search).run()
+        JcalApp(
+            client, args.calendar, args.ignore, args.search, args.view
+        ).run()
         return 0
 
     first = last = today

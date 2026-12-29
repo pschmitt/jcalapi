@@ -38,6 +38,7 @@
           src = ./.;
           pyproject = true;
           nativeBuildInputs = [
+            pkgs.installShellFiles
             pyPkgs."uv-build"
           ];
           pythonRelaxDeps = [
@@ -66,7 +67,17 @@
             uvicorn
             xdg
           ];
-          nativeCheckInputs = [ pyPkgs.pytestCheckHook ];
+          nativeCheckInputs = [
+            pkgs.fish
+            pkgs.zsh
+            pyPkgs.pytestCheckHook
+          ];
+          postInstall = ''
+            installShellCompletion --cmd jcal \
+              --bash src/jcalapi/completions/jcal.bash \
+              --fish src/jcalapi/completions/jcal.fish \
+              --zsh src/jcalapi/completions/_jcal
+          '';
           pythonImportsCheck = [
             "jcalapi"
             "jcalapi.tui"

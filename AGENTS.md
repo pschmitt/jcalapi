@@ -46,10 +46,12 @@ dark. Use made-up events only, never a real calendar.
   file.
 - Before changing GitHub Actions, check whether [pschmitt/ci-workflows](https://github.com/pschmitt/ci-workflows) provides a reusable workflow or action. Preserve current behavior and check coverage, and use `@main` for shared workflow or action references.
 
-- `jcal` (`src/jcalapi/cli.py`, `tui.py`) only talks to the API through
+- `jcal` (`src/jcalapi/cli.py`, `tui.py`, `views.py`) only talks to the API through
   `client.py`. It must not import `jcalapi.app`, which opens the cache. Pass
   event text through `clean()` before printing it: anybody can send an
   invitation. Take `docs/screenshots/tui.png` with made-up events only.
+- A new `jcal` option, command or day also belongs in all three files of
+  `src/jcalapi/completions/`. A test checks that none is missing.
 
 ## Release
 

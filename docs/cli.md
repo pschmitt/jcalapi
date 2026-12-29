@@ -3,7 +3,7 @@
 `jcal` shows the calendar of a running jcalapi. It is installed together with
 `jcalapi`.
 
-![jcal tui with the events of a week and the details of one](screenshots/tui.png)
+![jcal tui with a week and the details of one event](screenshots/tui.png)
 
 ## Days
 
@@ -51,20 +51,48 @@ The exit status is 1 if something failed, or if there is nothing to join.
 
 ## Calendar view
 
+There are four views. `jcal tui --view month` starts with another one than the
+agenda.
+
+| Key | View |
+|---|---|
+| `a` | Agenda: a list of seven days |
+| `d` | Day, by the hour |
+| `w` | Week, by the hour |
+| `m` | Month |
+
 | Key | |
 |---|---|
-| `←` `→` or `h` `l` | Previous or next day or week |
-| `↑` `↓` or `k` `j` | Select an event |
+| `←` `→` or `h` `l` | Previous or next day |
+| `PgUp` `PgDn` or `[` `]` | Previous or next day, week or month, as the view shows |
+| `↑` `↓` or `k` `j` | Previous or next event; in the month, the week above or below |
+| `Tab`, `Shift+Tab` | Next or previous event, also in the month |
+| `Enter` | Open the selected day in the day view |
 | `t` | Today |
-| `w` | Switch between day and week |
-| `o` or `Enter` | Join the meeting |
+| `o` | Join the meeting |
 | `e` | Open the event in its own calendar |
 | `y` | Copy the meeting link |
 | `/`, `Escape` | Search, clear the search |
 | `r` | Fetch the calendars again |
 | `q` | Quit |
 
+A click selects a day or an event.
+
 It updates itself every minute. `-c`, `-i` and `-s` work here too.
+
+## Shell completion
+
+Completion for zsh, bash and fish knows the days, the commands and your
+calendars: `jcal -c <Tab>` asks jcalapi for their names. In zsh, `jcal <Tab>`
+also shows the date of each day, and `jcal +<Tab>` lists the next 30.
+
+The Nix package installs it. Otherwise:
+
+```sh
+jcal --completions zsh > ~/.zfunc/_jcal      # a directory in your fpath
+jcal --completions bash > ~/.local/share/bash-completion/completions/jcal
+jcal --completions fish > ~/.config/fish/completions/jcal.fish
+```
 
 ## Another address or a password
 

@@ -252,26 +252,61 @@ def test_tui(monkeypatch):
     monkeypatch.setattr(app, "open_url", opened.append)
 
     def names():
-        return [x.raw["uid"] for x in app.shown if x]
+        return [x.raw["uid"] for x in app.shown]
 
     async def scenario():
         async with app.run_test(size=(120, 30)) as pilot:
             await app.workers.wait_for_complete()
             await pilot.pause()
-            assert names() == ["standup", "review"]
+            assert names() == ["standup", "review", "party"]
             assert app.current.raw["uid"] == "standup"
+            # The keys work right away, not only after a search
+            await pilot.press("w")
+            assert (app.view, app.search) == ("week", "")
+            await pilot.press("a")
+            # Only o joins, and only then is a missing link worth a warning
             await pilot.press("enter")
+            assert opened == []
+            await pilot.press("o")
             assert opened == [url]
             await pilot.press("j")
             assert app.current.raw["uid"] == "review"
+            assert not app._notifications
             await pilot.press("o")
             assert opened == [url]
-            await pilot.press("right")
-            assert names() == ["party"]
-            await pilot.press("right")
-            assert names() == []
-            await pilot.press("t", "w")
+            assert len(app._notifications) == 1
+
+            await pilot.press("w")
             assert names() == ["standup", "review", "party"]
+            assert app.current.raw["uid"] == "review"
+            await pilot.press("right")
+            assert app.current.raw["uid"] == "party"
+            await pilot.press("m", "enter")
+            assert (app.view, names()) == ("day", ["party"])
+            await pilot.press("right")
+            assert app.current is None
+            await pilot.press("m", "pagedown")
+            assert app.day == datetime.date(2027, 1, 31)
+            await pilot.press("pagedown")
+            assert app.day == datetime.date(2027, 2, 28)
+            await pilot.press("up")
+            assert app.day == datetime.date(2027, 2, 21)
+            await pilot.press("t")
+            assert app.day == TODAY
+            await pilot.press("tab")
+            assert app.current.raw["uid"] == "review"
+
+            # A click on an event selects it
+            await pilot.press("d")
+            await pilot.pause()
+            grid = app.query_one("#grid")
+            hit = [x for x in grid.hits if x.event][0]
+            top = app.query_one("#hours").scroll_offset.y
+            await pilot.click("#hours", offset=(hit.left + 1, hit.y - top))
+            await pilot.pause()
+            assert app.current.raw["uid"] == "standup"
+            assert opened == [url]
+            await pilot.press("a")
             await pilot.press("slash", *"part")
             await pilot.pause()
             assert names() == ["party"]
