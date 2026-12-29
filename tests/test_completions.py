@@ -130,7 +130,8 @@ wait_for() {
   done
   print -r -- "$text"
 }
-zpty -w z "bindkey -e; PS1=; path=($DIR \$path); fpath=($DIR \$fpath); autoload -Uz compinit; \
+zpty -w z "bindkey -e; PS1=; path=($DIR \$path); fpath=($DIR \$fpath); \
+autoload -Uz compinit; \
 compinit -u -d $DIR/dump; LISTMAX=0; stty cols 200 rows 100; echo REA''DY"
 wait_for READY >/dev/null
 zpty -w -n z "jcal $LINE"$'\t'
